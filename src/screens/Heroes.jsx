@@ -122,7 +122,7 @@ export default function Heroes({ totalDays = 0, onBack }) {
   const lvl = LEVELS.find(l => l.id === leaderboardLevel)
 
   return (
-    <div className="bg-white flex flex-col" style={{ height: '100dvh' }}>
+    <div className="bg-white flex flex-col" style={{ height: '100%' }}>
       <div className="flex-1 overflow-y-auto pb-10">
         <div className="w-full max-w-lg mx-auto px-5">
 
