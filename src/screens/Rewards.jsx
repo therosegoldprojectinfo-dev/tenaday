@@ -103,7 +103,7 @@ export default function Rewards({ kidId, onNavigateToParentZone }) {
 
   /* ── Main view ── */
   return (
-    <div className="bg-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
+    <div className="bg-white flex flex-col" style={{ height: '100%', overflow: 'hidden' }}>
       <div className="w-full max-w-lg mx-auto px-5 flex flex-col flex-1 overflow-y-auto overflow-x-hidden pb-10 min-w-0">
 
         {/* Mes Pièces — now on top */}
