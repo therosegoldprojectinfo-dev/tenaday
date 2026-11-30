@@ -174,7 +174,7 @@ export default function Chapters({ onSelectChapter, kidId, streak = 0, activeKid
   if (loading) return <LoadingScreen />
 
   return (
-    <div className="flex flex-col" style={{ height: '100dvh', background: '#ffffff' }}>
+    <div className="flex flex-col" style={{ height: '100%', background: '#ffffff' }}>
 
       <div className="flex-1 overflow-y-auto px-5 pb-24" style={{ background: '#ffffff' }}>
 
