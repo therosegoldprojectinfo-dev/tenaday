@@ -33,7 +33,7 @@ export default function QuizIntro({ exam, kidName = 'Champ', chapterId, kidId, o
 
   if (generating) {
     return (
-      <div className="bg-white flex flex-col items-center justify-center px-6 text-center" style={{ height: '100dvh' }}>
+      <div className="bg-white flex flex-col items-center justify-center px-6 text-center" style={{ height: '100%' }}>
         {/* Back button */}
         <button
           onClick={onBack}
@@ -81,7 +81,7 @@ export default function QuizIntro({ exam, kidName = 'Champ', chapterId, kidId, o
   }
 
   return (
-    <div className="bg-white flex flex-col items-center justify-center px-6 text-center" style={{ height: '100dvh' }}>
+    <div className="bg-white flex flex-col items-center justify-center px-6 text-center" style={{ height: '100%' }}>
       <button
         onClick={onBack}
         className="absolute top-12 flex items-center gap-1 text-muted font-body font-bold text-sm active:opacity-60"
