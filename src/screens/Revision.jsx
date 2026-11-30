@@ -7,7 +7,7 @@ export default function Revision({ chapter, exams, onSelectExam, onBack }) {
   const lang = useLang()
 
   return (
-    <div className="bg-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
+    <div className="bg-white flex flex-col" style={{ height: '100%', overflow: 'hidden' }}>
       <div className="flex-shrink-0 px-5 pt-12 pb-6">
         <button onClick={onBack} className="text-muted font-body font-bold text-sm mb-5 flex items-center gap-1 active:opacity-60">
           {t(lang, 'revision_back')}
