@@ -87,7 +87,7 @@ export default function ParentZone({ defaultTab = 'rewards' }) {
   ]
 
   return (
-    <div className="bg-white flex flex-col" style={{ height: '100dvh' }}>
+    <div className="bg-white flex flex-col" style={{ height: '100%' }}>
       <div className="w-full max-w-lg mx-auto px-5 flex flex-col flex-1 overflow-hidden">
 
         {/* Header */}
