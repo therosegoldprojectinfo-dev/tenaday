@@ -116,7 +116,7 @@ function ResultsScreen({ questions, answers, topic, onDone, coinsEarned, isTrial
   if (!isTrial && coinsEarned > 0) return <CoinPopup coinsEarned={coinsEarned} onDone={onDone} />
 
   return (
-    <div className="bg-white flex flex-col items-center px-6 py-10 gap-5" style={{ height: '100dvh', overflowY: 'auto' }}>
+    <div className="bg-white flex flex-col items-center px-6 py-10 gap-5" style={{ height: '100%', overflowY: 'auto' }}>
       <div className="w-full max-w-sm flex flex-col items-center gap-5">
         <div style={{ animation: 'float 2s ease-in-out infinite' }}>
           <img src="/nav-profile.png" alt="" className="w-32 h-auto" />
@@ -532,7 +532,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
   if (showStreak) return <StreakPopup streakCount={streakCount} onClose={() => { setShowStreak(false); setShowResults(true) }} />
 
   if (coinSaveError) return (
-    <div className="flex items-center justify-center bg-white" style={{ height: '100dvh' }}>
+    <div className="flex items-center justify-center bg-white" style={{ height: '100%' }}>
       <div className="flex flex-col items-center gap-6 px-8 max-w-sm text-center">
         <img src="/nav-profile.png" alt="" className="w-28 h-auto" />
         <p className="font-display font-bold text-xl text-ink">{lang === 'ar' ? 'تعذّر حفظ عملاتك 😅' : "Couldn't save your coins 😅"}</p>
@@ -577,12 +577,12 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
     selected === null
 
   return (
-    <div className="flex items-center justify-center bg-white" style={{ height: '100dvh', overflow: 'hidden' }}>
+    <div className="flex items-center justify-center bg-white" style={{ height: '100%', overflow: 'hidden' }}>
       <QuitPopup visible={showQuit} onStay={() => setShowQuit(false)} onLeave={onQuit || onDone} />
       {onFire && revealed && <FireModeOverlay streakKey={fireKey} consecutiveCorrect={consecutiveCorrect} />}
       <style>{`@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}} @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.04)}100%{transform:scale(1)}}`}</style>
 
-      <div className="flex flex-col bg-white w-full max-w-sm" style={{ height: '100dvh' }}>
+      <div className="flex flex-col bg-white w-full max-w-sm" style={{ height: '100%' }}>
 
         {/* Top bar */}
         <div className="flex-shrink-0 flex items-center gap-3 px-4 pt-2 pb-1">
