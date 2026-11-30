@@ -207,18 +207,25 @@ export default function App() {
     <LangContext.Provider value={lang}>
       <KidContext.Provider value={kidContextValue}>
         <div className="flex" dir={lang === 'ar' ? 'rtl' : 'ltr'}
-          style={{ overflow: 'hidden', maxWidth: '100vw', width: '100%' }}>
+          style={{ height: '100dvh', maxWidth: '100vw', width: '100%' }}>
 
           {showNav && <Nav active={tab} onChange={handleTabChange} streak={streak} />}
 
           <main
             className={`flex-1 ${showNav ? 'md:ms-56' : ''}`}
-            style={{ paddingBottom: showNav ? 'calc(64px + env(safe-area-inset-bottom))' : 0, overflow: 'hidden', minWidth: 0, width: '100%' }}
+            style={{
+              height: '100dvh',
+              paddingTop: 'env(safe-area-inset-top)',
+              paddingBottom: showNav ? 'calc(64px + env(safe-area-inset-bottom))' : 0,
+              minWidth: 0,
+              width: '100%',
+              overflow: 'hidden',
+            }}
           >
             {checked && isInactive && !sessionId && !justPaid ? (
               <Paywall />
             ) : !activeKid && screen !== 'parent_zone' && screen !== 'profile' ? (
-              <div className="flex flex-col items-center justify-center gap-6 text-center" style={{ height: '100dvh' }}>
+              <div className="flex flex-col items-center justify-center gap-6 text-center" style={{ height: '100%' }}>
                 <div className="w-12 h-12 rounded-full border-4 border-gray-100 border-t-duo animate-spin" />
                 <p className="font-body text-sm text-muted">Loading...</p>
               </div>
