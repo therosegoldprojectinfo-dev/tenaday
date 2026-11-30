@@ -39,7 +39,7 @@ export default function Profile({ onLogout }) {
   const activeCoins = (kids.find(k => k.id === activeKid?.id) || activeKid)?.coin_balance || 0
 
   return (
-    <div className="bg-white flex flex-col" style={{ height: '100dvh', overflow: 'hidden' }}>
+    <div className="bg-white flex flex-col" style={{ height: '100%', overflow: 'hidden' }}>
       <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-12 pb-10 max-w-lg mx-auto w-full">
 
         {/* Titre */}
