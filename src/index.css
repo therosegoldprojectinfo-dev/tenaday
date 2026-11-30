@@ -6,6 +6,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html, body, #root {
+  height: 100%;
+}
+
 body {
   overscroll-behavior: none;
   overflow-x: hidden;
