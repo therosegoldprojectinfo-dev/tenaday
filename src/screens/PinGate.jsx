@@ -48,7 +48,7 @@ export default function PinGate({ onSuccess, onBack }) {
   }
 
   return (
-    <div className="bg-white flex flex-col items-center justify-center px-6 gap-8" style={{ height: '100dvh' }} dir={dir}>
+    <div className="bg-white flex flex-col items-center justify-center px-6 gap-8" style={{ height: '100%' }} dir={dir}>
       <button
         onClick={onBack}
         className="absolute top-12 text-muted font-body font-bold text-sm flex items-center gap-1 active:opacity-60"
