@@ -6,6 +6,7 @@ import StreakPopup from './StreakPopup'
 import CoinPopup from './CoinPopup'
 import { useLang } from '../lib/LangContext'
 import { t } from '../lib/i18n'
+import MathText, { hasMath } from '../lib/MathText'
 
 const COINS_PER_QUESTION = 2
 
@@ -236,7 +237,7 @@ function MCQCard({ option, selected, revealed, correct, onSelect, big }) {
         animation: revealed && isSelected ? (isCorrect ? 'pop 0.35s ease-out' : 'shake 0.4s ease-in-out') : undefined,
       }}
     >
-      {option}
+      <MathText text={option} />
     </button>
   )
 }
@@ -603,7 +604,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
 
         {/* Question */}
         <div className="flex-shrink-0 px-6 pt-4 pb-3" style={{ maxHeight: '30%', overflowY: 'auto' }}>
-          <p className={`font-display font-bold text-ink leading-snug ${q.question.split(/\s+/).length > 14 ? 'text-xl' : 'text-2xl'}`} dir="auto">{q.question}</p>
+          <p className={`font-display font-bold text-ink ${hasMath(q.question) ? '' : 'leading-snug'} ${q.question.split(/\s+/).length > 14 ? 'text-xl' : 'text-2xl'}`} style={hasMath(q.question) ? { lineHeight: 1.9 } : undefined} dir="auto"><MathText text={q.question} /></p>
         </div>
 
         {/* Answers */}
@@ -659,7 +660,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
               />
               {revealed && !checkCorrect(fillBlankRef.current) && (
                 <p className="font-body text-sm font-bold px-1" style={{ color: '#7c3aed' }}>
-                  {t(lang, 'quiz_correct_answer', q.correct_answer)}
+                  <MathText text={t(lang, 'quiz_correct_answer', q.correct_answer)} />
                 </p>
               )}
             </div>
@@ -693,7 +694,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
               />
               {revealed && !isCorrect && (
                 <p className="font-body text-sm font-bold px-1" style={{ color: '#7c3aed' }}>
-                  {t(lang, 'quiz_correct_answer', q.correct_answer)}
+                  <MathText text={t(lang, 'quiz_correct_answer', q.correct_answer)} />
                 </p>
               )}
             </div>
@@ -749,7 +750,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
 
           {revealed && !isCorrect && q.explanation && (
             <div className="rounded-2xl px-4 py-3" style={{ background: '#f5f3ff', border: '2px solid #ede9fe' }}>
-              <p className="font-body text-sm leading-snug" style={{ color: '#7c3aed' }}>💡 {q.explanation}</p>
+              <p className="font-body text-sm leading-snug" style={{ color: '#7c3aed' }}>💡 <MathText text={q.explanation} /></p>
             </div>
           )}
         </div>
