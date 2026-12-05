@@ -31,15 +31,14 @@ const ROW_MORE = [['<', '<'], ['>', '>'], ['%', '%'], [':', ':']]
 function keyStyle(tone, pressed) {
   const accent = tone === 'accent'
   return {
-    background: pressed ? '#ede9fe' : accent ? '#f5f3ff' : '#ffffff',
-    color: accent ? PURPLE : '#3C3C3C',
-    border: `2px solid ${accent ? '#ddd6fe' : '#e5e7eb'}`,
-    boxShadow: pressed ? 'none' : `0 2px 0 ${accent ? '#ddd6fe' : '#e5e7eb'}`,
-    transform: pressed ? 'translateY(2px)' : 'none',
-    borderRadius: 12,
-    height: 46,
-    fontSize: 20,
-    fontWeight: 700,
+    background: pressed ? (accent ? '#ddd6fe' : '#e5e7eb') : accent ? '#eee9fc' : '#ffffff',
+    color: accent ? PURPLE : '#1f1f1f',
+    border: 'none',
+    boxShadow: '0 1px 0 rgba(0,0,0,0.12)',
+    borderRadius: 6,
+    height: 42,
+    fontSize: 19,
+    fontWeight: 400,
     touchAction: 'manipulation',
     WebkitTouchCallout: 'none',
     userSelect: 'none',
@@ -110,7 +109,7 @@ function Key({ label, flex = 1, tone, onPress, repeat = false, variants, onLongP
               tabIndex={-1}
               onPointerDown={(e) => { e.preventDefault(); onPickVariant(v) }}
               className="font-display"
-              style={{ width: 40, height: 46, fontSize: 22, fontWeight: 700, borderRadius: 10, border: '2px solid #e5e7eb', background: '#f5f3ff', color: PURPLE, touchAction: 'manipulation' }}
+              style={{ width: 38, height: 42, fontSize: 20, fontWeight: 400, borderRadius: 6, border: 'none', boxShadow: '0 1px 0 rgba(0,0,0,0.12)', background: '#ffffff', color: '#1f1f1f', touchAction: 'manipulation' }}
             >
               {v}
             </button>
@@ -138,7 +137,7 @@ export default function KidKeyboard({ onChange }) {
   const type = (ch) => { setPopup(null); onChange((s) => insertChar(s, ch)) }
   const act = (fn) => () => { setPopup(null); onChange(fn) }
 
-  const row = (children) => <div style={{ display: 'flex', gap: 4 }}>{children}</div>
+  const row = (children) => <div style={{ display: 'flex', gap: 6 }}>{children}</div>
 
   const letterKey = (ch, idx, len) => (
     <Key
@@ -155,8 +154,8 @@ export default function KidKeyboard({ onChange }) {
 
   return (
     <div
-      className="flex-shrink-0 px-2 pt-2 pb-1"
-      style={{ background: '#f9fafb', borderTop: '2px solid #f3f4f6', display: 'flex', flexDirection: 'column', gap: 5 }}
+      className="flex-shrink-0 px-1 pt-2 pb-1"
+      style={{ background: '#e4e6eb', borderTop: '1px solid #d1d3d8', display: 'flex', flexDirection: 'column', gap: 8 }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {popup && <div onPointerDown={() => setPopup(null)} style={{ position: 'fixed', inset: 0, zIndex: 50 }} />}
