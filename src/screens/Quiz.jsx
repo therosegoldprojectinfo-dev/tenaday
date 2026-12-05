@@ -603,7 +603,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
 
         {/* Question */}
         <div className="flex-shrink-0 px-6 pt-4 pb-3" style={{ maxHeight: '30%', overflowY: 'auto' }}>
-          <p className={`font-display font-bold text-ink ${hasMath(q.question) ? '' : 'leading-snug'} ${q.question.split(/\s+/).length > 14 ? 'text-xl' : 'text-2xl'}`} style={hasMath(q.question) ? { lineHeight: 1.9 } : undefined} dir="auto"><MathText text={q.question} /></p>
+          <p className={`font-display font-bold text-ink ${hasMath(q.question) ? '' : 'leading-snug'} ${q.question.split(/\s+/).length > 14 ? 'text-xl' : 'text-2xl'}`} style={hasMath(q.question) ? { lineHeight: 2.3 } : undefined} dir="auto"><MathText text={q.question} /></p>
         </div>
 
         {/* Answers */}
