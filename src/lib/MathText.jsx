@@ -83,7 +83,7 @@ export default function MathText({ text, auto = true, className, style }) {
           <span
             key={i}
             dir="ltr"
-            style={{ display: 'inline-block', fontSize: '1.1em', verticalAlign: 'middle', margin: '0 0.12em' }}
+            style={{ display: 'inline-block', fontSize: '1.1em', verticalAlign: 'middle', margin: '0.3em 0.12em' }}
             dangerouslySetInnerHTML={{ __html: html }}
           />
         )
