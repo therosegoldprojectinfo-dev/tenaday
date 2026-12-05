@@ -60,8 +60,34 @@ function sameWord(a, b) {
   return lev(a, b) <= (n >= 9 ? 2 : 1)
 }
 
+// ---- math answers: fractions, exponents, equations ("3/7", "2^5", "6 × 7") ----
+// norm() above removes / ^ × + = so "3/7" and "37" would look the same. For answers that
+// contain a math sign we compare the math itself instead (spaces and decimal comma forgiven).
+const MATH_SIGNS = /[\/^×÷+=*<>]/
+
+function mathCanon(s) {
+  return String(s ?? '').toLowerCase()
+    .replace(/[−–—]/g, '-')
+    .replace(/\*/g, '×')
+    .replace(/(\d),(\d)/g, '$1.$2')          // 3,5 = 3.5
+    .replace(/\^\{([^}]*)\}/g, '^$1')       // x^{2} = x^2
+    .replace(/\s+/g, '')
+}
+
+function gradeMath(input, correct) {
+  const a = mathCanon(input), b = mathCanon(correct)
+  if (!a || !b) return false
+  if (a === b) return true
+  // same number written differently: 0.50 = 0.5
+  if (/^-?\d+(\.\d+)?$/.test(a) && /^-?\d+(\.\d+)?$/.test(b)) return Number(a) === Number(b)
+  return false
+}
+
 // fill_blank: 1-3 word answer
 export function gradeFill(input, correct, forgiven) {
+  if (MATH_SIGNS.test(String(correct ?? '')) || MATH_SIGNS.test(String(input ?? ''))) {
+    return gradeMath(input, correct)
+  }
   const stop = stopSet(forgiven)
   let a = tokens(input, stop), b = tokens(correct, stop)
   if (!b.length) { a = tokens(input, new Set()); b = tokens(correct, new Set()) }  // lesson is ABOUT the small words (le/la...): compare them
