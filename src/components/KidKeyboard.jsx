@@ -46,6 +46,10 @@ function keyStyle(tone, pressed) {
     cursor: 'pointer',
     padding: 0,
     width: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    lineHeight: 1,
   }
 }
 
@@ -109,7 +113,7 @@ function Key({ label, flex = 1, tone, onPress, repeat = false, variants, onLongP
               tabIndex={-1}
               onPointerDown={(e) => { e.preventDefault(); onPickVariant(v) }}
               className="font-display"
-              style={{ width: 38, height: 42, fontSize: 20, fontWeight: 400, borderRadius: 6, border: 'none', boxShadow: '0 1px 0 rgba(0,0,0,0.12)', background: '#ffffff', color: '#1f1f1f', touchAction: 'manipulation' }}
+              style={{ width: 38, height: 42, fontSize: 20, fontWeight: 400, borderRadius: 6, border: 'none', boxShadow: '0 1px 0 rgba(0,0,0,0.12)', background: '#ffffff', color: '#1f1f1f', touchAction: 'manipulation', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}
             >
               {v}
             </button>
@@ -155,7 +159,7 @@ export default function KidKeyboard({ onChange }) {
   return (
     <div
       className="flex-shrink-0 px-1 pt-2 pb-1"
-      style={{ background: '#e4e6eb', borderTop: '1px solid #d1d3d8', display: 'flex', flexDirection: 'column', gap: 8 }}
+      style={{ background: '#ffffff', borderTop: '1px solid #ececec', display: 'flex', flexDirection: 'column', gap: 8 }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {popup && <div onPointerDown={() => setPopup(null)} style={{ position: 'fixed', inset: 0, zIndex: 50 }} />}
