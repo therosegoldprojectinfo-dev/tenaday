@@ -7,6 +7,9 @@ import CoinPopup from './CoinPopup'
 import { useLang } from '../lib/LangContext'
 import { t } from '../lib/i18n'
 import MathText, { hasMath } from '../lib/MathText'
+import AnswerField from '../components/AnswerField'
+import KidKeyboard from '../components/KidKeyboard'
+import { EMPTY as EMPTY_ANSWER, serialize as serializeAnswer } from '../lib/answerModel'
 
 const COINS_PER_QUESTION = 2
 
@@ -414,10 +417,8 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
   const [showResults,        setShowResults]       = useState(false)
   const [showStreak,         setShowStreak]        = useState(false)
   const [streakCount,        setStreakCount]       = useState(0)
-  const fillBlankRef         = useRef('')
-  // fillBlankDisplay tracks the typed value so the CHECK button re-renders
-  // (also used for short_answer, which is typed the same way)
-  const [fillBlankDisplay,   setFillBlankDisplay]  = useState('')
+  // the kid-keyboard answer state { text, cur } — used for fill_blank and short_answer
+  const [answerState,        setAnswerState]       = useState(EMPTY_ANSWER)
   // choice_reason: the "why" text
   const reasonRef            = useRef('')
   const [reasonDisplay,      setReasonDisplay]     = useState('')
@@ -433,9 +434,8 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
 
   useEffect(() => {
     questionStartRef.current = Date.now()
-    fillBlankRef.current = ''
+    setAnswerState(EMPTY_ANSWER)
     reasonRef.current = ''
-    setFillBlankDisplay('')
     setReasonDisplay('')
     setSelectedPhrases([])
   }, [idx])
@@ -448,7 +448,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
   const isTyped = q?.type === 'fill_blank' || q?.type === 'short_answer'
 
   function currentAnswer() {
-    if (isTyped)                       return fillBlankRef.current
+    if (isTyped)                       return serializeAnswer(answerState.text)
     if (q?.type === 'choice_reason')   return { choice: selected, reason: reasonRef.current }
     if (q?.type === 'text_highlight')  return selectedPhrases
     return selected
@@ -503,13 +503,12 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
     const answer = currentAnswer()
     const emptyAnswer =
       q.type === 'text_highlight' ? selectedPhrases.length === 0 :
-      isTyped                     ? fillBlankRef.current.trim() === '' :
+      isTyped                     ? serializeAnswer(answerState.text).trim() === '' :
       q.type === 'choice_reason'  ? (!selected || reasonRef.current.trim() === '') :
       (!answer && answer !== false)
     if (emptyAnswer) return
 
     setRevealed(true)
-    if (isTyped) setFillBlankDisplay(fillBlankRef.current)
     if (q.type === 'choice_reason') setReasonDisplay(reasonRef.current)
     const correct = isAnswerCorrect(q, answer)
     feedbackSound(correct)
@@ -572,7 +571,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
   if (!q) return null
 
   const checkDisabled =
-    isTyped                     ? fillBlankDisplay.trim() === '' :
+    isTyped                     ? serializeAnswer(answerState.text).trim() === '' :
     q.type === 'choice_reason'  ? (selected === null || reasonDisplay.trim() === '') :
     q.type === 'text_highlight' ? selectedPhrases.length === 0 :
     selected === null
@@ -636,29 +635,17 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
 
           {q.type === 'fill_blank' && (
             <div className="flex flex-col gap-3">
-              <input
-                type="text"
-                defaultValue=""
-                ref={el => { if (el && !revealed) el.value = fillBlankRef.current }}
-                onChange={e => {
-                  fillBlankRef.current = e.target.value
-                  setFillBlankDisplay(e.target.value)
-                }}
-                onBlur={e => {
-                  fillBlankRef.current = e.target.value
-                  setFillBlankDisplay(e.target.value)
-                }}
+              <AnswerField
+                state={answerState}
+                onChange={setAnswerState}
                 disabled={revealed}
-                autoFocus
                 placeholder={t(lang, 'quiz_fill_placeholder')}
-                className="w-full rounded-2xl px-4 py-3 font-display font-bold text-lg text-ink outline-none transition-colors"
-                style={{
-                  animation: revealed && !checkCorrect(fillBlankRef.current) ? 'shake 0.4s ease-in-out' : undefined,
-                  border: `2px solid ${revealed ? checkCorrect(fillBlankRef.current) ? '#86efac' : '#fca5a5' : '#e5e7eb'}`,
-                  background: revealed ? checkCorrect(fillBlankRef.current) ? '#f0fdf4' : '#fff5f5' : '#fafafa',
-                }}
+                onEnter={handleCheck}
+                shake={revealed && !isCorrect}
+                borderColor={revealed ? (isCorrect ? '#86efac' : '#fca5a5') : '#e5e7eb'}
+                background={revealed ? (isCorrect ? '#f0fdf4' : '#fff5f5') : '#fafafa'}
               />
-              {revealed && !checkCorrect(fillBlankRef.current) && (
+              {revealed && !isCorrect && (
                 <p className="font-body text-sm font-bold px-1" style={{ color: '#7c3aed' }}>
                   <MathText text={t(lang, 'quiz_correct_answer', q.correct_answer)} />
                 </p>
@@ -669,28 +656,15 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
           {/* short_answer = typed sentence, graded by keywords */}
           {q.type === 'short_answer' && (
             <div className="flex flex-col gap-3">
-              <textarea
-                key={`sa-${idx}`}
-                rows={3}
-                defaultValue=""
-                ref={el => { if (el && !revealed) el.value = fillBlankRef.current }}
-                onChange={e => {
-                  fillBlankRef.current = e.target.value
-                  setFillBlankDisplay(e.target.value)
-                }}
-                onBlur={e => {
-                  fillBlankRef.current = e.target.value
-                  setFillBlankDisplay(e.target.value)
-                }}
+              <AnswerField
+                state={answerState}
+                onChange={setAnswerState}
                 disabled={revealed}
-                autoFocus
+                multiline
                 placeholder={t(lang, 'quiz_fill_placeholder')}
-                className="w-full rounded-2xl px-4 py-3 font-display font-bold text-lg text-ink outline-none transition-colors"
-                style={{
-                  resize: 'none',
-                  border: `2px solid ${revealed ? (isCorrect ? '#86efac' : isPartial ? '#fcd34d' : '#fca5a5') : '#e5e7eb'}`,
-                  background: revealed ? (isCorrect ? '#f0fdf4' : isPartial ? '#fffbeb' : '#fff5f5') : '#fafafa',
-                }}
+                shake={revealed && !isCorrect && !isPartial}
+                borderColor={revealed ? (isCorrect ? '#86efac' : isPartial ? '#fcd34d' : '#fca5a5') : '#e5e7eb'}
+                background={revealed ? (isCorrect ? '#f0fdf4' : isPartial ? '#fffbeb' : '#fff5f5') : '#fafafa'}
               />
               {revealed && !isCorrect && (
                 <p className="font-body text-sm font-bold px-1" style={{ color: '#7c3aed' }}>
@@ -754,6 +728,11 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
             </div>
           )}
         </div>
+
+        {/* Kid keyboard: shown for typed questions while answering */}
+        {isTyped && !revealed && (
+          <KidKeyboard onChange={setAnswerState} />
+        )}
 
         {/* Bottom action */}
         <div className="flex-shrink-0 px-4 pt-2 pb-6">
