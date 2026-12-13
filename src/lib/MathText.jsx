@@ -9,6 +9,7 @@
 import { useMemo } from 'react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
+import './mathtext.css' // same font as the surrounding text (must come after katex css)
 
 // a fraction part = a number (1-4 digits) or a blank "___"
 const PART = '(\\d{1,4}|_{3})'
@@ -71,21 +72,44 @@ export function hasMath(text) {
   return toSegments(text).some((s) => s.type === 'math')
 }
 
+// French typography: a space before ? ! : ; (and inside « ») becomes a NON-BREAKING space,
+// so a lone "?" can never be pushed onto its own line. Only touches existing spaces.
+const NBSP = '\u00A0'
+const glueSpaces = (str) =>
+  str.replace(/ +([?!:;»])/g, `${NBSP}$1`).replace(/(«) +/g, `$1${NBSP}`)
+
+// punctuation that must stay glued to the fraction / exponent right before it ("¼ ?")
+const TAIL = /^\u00A0?[?!:;»]+/
+
 export default function MathText({ text, auto = true, className, style }) {
-  const segments = useMemo(() => toSegments(text, { auto }), [text, auto])
+  const segments = useMemo(() => {
+    const segs = toSegments(text, { auto }).map((s) =>
+      s.type === 'text' ? { ...s, value: glueSpaces(s.value) } : { ...s }
+    )
+    segs.forEach((s, i) => {
+      const next = segs[i + 1]
+      if (s.type !== 'math' || !next || next.type !== 'text') return
+      const m = next.value.match(TAIL)
+      if (m) { s.tail = m[0]; next.value = next.value.slice(m[0].length) }
+    })
+    return segs
+  }, [text, auto])
+
   return (
     <span className={className} style={style}>
       {segments.map((seg, i) => {
-        if (seg.type === 'text') return <span key={i}>{seg.value}</span>
+        if (seg.type === 'text') return seg.value ? <span key={i}>{seg.value}</span> : null
         const html = renderMath(seg.value)
-        if (html == null) return <span key={i}>{seg.value}</span>
+        if (html == null) return <span key={i}>{seg.value}{seg.tail || ''}</span>
         return (
-          <span
-            key={i}
-            dir="ltr"
-            style={{ display: 'inline-block', fontSize: '1.1em', verticalAlign: 'middle', margin: '0.3em 0.12em' }}
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
+          <span key={i} style={{ whiteSpace: 'nowrap' }}>
+            <span
+              dir="ltr"
+              style={{ display: 'inline-block', fontSize: '1.1em', verticalAlign: 'middle', margin: '0.3em 0.12em' }}
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+            {seg.tail}
+          </span>
         )
       })}
     </span>
