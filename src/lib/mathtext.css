@@ -1,0 +1,27 @@
+/* mathtext.css — fractions and exponents use the SAME font as the text around them
+   (Plus Jakarta Sans). Must be imported AFTER 'katex/dist/katex.min.css'. */
+
+/* KaTeX forces its own serif font + 1.21em size on every math block: use ours, at the text size.
+   (The slight enlargement is applied in MathText.jsx, one number: fontSize '1.1em'.) */
+.katex {
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: inherit;
+  font-style: normal;
+}
+
+/* digits and letters (x, y, n...) inside math: same font, upright, same weight as the text */
+.katex .mathnormal,
+.katex .mathit,
+.katex .mathrm,
+.katex .textrm,
+.katex .mathbf,
+.katex .textbf,
+.katex .boldsymbol {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+/* NOT overridden on purpose: .amsrm (the empty blank square), square roots and big
+   symbols keep KaTeX's own drawing, because regular fonts don't have those glyphs. */
