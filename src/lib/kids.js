@@ -54,3 +54,24 @@ export async function updateKidEducationProfile(kidId, { country, region, grade 
   if (error) throw error
   return data
 }
+
+// ── Age (5-12) ────────────────────────────────────────────────
+export const AGES = [5, 6, 7, 8, 9, 10, 11, 12]
+
+// Age today: the age entered, plus one for every 12 months since. null if unknown.
+export function currentAge(kid) {
+  if (!kid?.age) return null
+  const years = kid.age_set_at ? Math.floor((Date.now() - new Date(kid.age_set_at)) / 31557600000) : 0
+  return Math.min(12, kid.age + Math.max(0, years))
+}
+
+export async function saveKidAge(kidId, age) {
+  const { data, error } = await supabase
+    .from('kid_profiles')
+    .update({ age, age_set_at: new Date().toISOString() })
+    .eq('id', kidId)
+    .select('*')
+    .single()
+  if (error) throw error
+  return data
+}
