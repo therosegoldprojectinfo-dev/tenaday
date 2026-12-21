@@ -23,6 +23,11 @@ async function compressImage(file, maxWidthPx = 1600, quality = 0.82) {
 }
 
 function getErrorMessage(err, lang) {
+  if (err?.message === 'NOT_A_LESSON') {
+    return lang === 'en'
+      ? "This doesn't look like a lesson, or the photo is blurry."
+      : 'La photo est floue ou ne ressemble pas à une leçon.'
+  }
   if (err?.message === 'RATE_LIMIT') {
     return lang === 'ar'
       ? 'لقد وصلت إلى الحد اليومي للاختبارات. حاول مجدداً غداً. 🌙'
@@ -79,13 +84,13 @@ export default function Home({ chapter, onExamReady, onBack, kidId, initialFiles
     onBack()
   }
 
-  async function handleGenerate() {
+  async function handleGenerate(force = false) {
     if (!image) return
     setStatus('loading')
     setError(null)
     try {
       const compressed = [await compressImage(image.file)]
-      const saved = await generatePractice(compressed, { kidId, chapterId: chapter.id })
+      const saved = await generatePractice(compressed, { kidId, chapterId: chapter.id, force })
       onExamReady(saved)
     } catch (err) {
       setError(err)
@@ -126,7 +131,7 @@ export default function Home({ chapter, onExamReady, onBack, kidId, initialFiles
             </div>
 
             <button
-              onClick={handleGenerate}
+              onClick={() => handleGenerate()}
               className="w-full flex items-center justify-center gap-2.5 text-white font-display font-bold text-lg rounded-2xl py-5 transition-all active:scale-95"
               style={{ background: '#7c3aed', boxShadow: '0 4px 16px rgba(124,58,237,0.3)' }}
             >
@@ -215,7 +220,13 @@ export default function Home({ chapter, onExamReady, onBack, kidId, initialFiles
                 className="w-full text-white font-display font-bold text-lg rounded-2xl py-4 transition-all active:scale-95"
                 style={{ background: '#7c3aed', boxShadow: '0 4px 0 #5b21b6' }}
               >
-                {t(lang, 'home_try_again')}
+                {error?.message === 'NOT_A_LESSON' ? (lang === 'en' ? 'Retake' : 'Reprendre la photo') : t(lang, 'home_try_again')}
+              </button>
+            )}
+
+            {error?.message === 'NOT_A_LESSON' && (
+              <button onClick={() => handleGenerate(true)} className="w-full bg-gray-100 text-muted font-display font-bold text-base rounded-2xl py-4">
+                {lang === 'en' ? 'Use it anyway' : "L'utiliser quand même"}
               </button>
             )}
 
