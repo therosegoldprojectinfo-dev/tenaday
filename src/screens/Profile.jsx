@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useKid } from '../lib/KidContext'
-import { createKid, getKids } from '../lib/kids'
+import { createKid, getKids, saveKidAge, currentAge } from '../lib/kids'
+import { AgePicker } from '../components/AgePicker'
 
 const AVATARS = ['🪐', '🌍', '🌙', '⭐', '🌟', '☀️', '🌎', '🌏', '🌑', '💫']
 
@@ -13,6 +14,8 @@ export default function Profile({ onLogout }) {
   const [showAddKid, setShowAddKid] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [username, setUsername] = useState('')
+  const [editAge, setEditAge] = useState(false)
+  const [ageError, setAgeError] = useState('')
 
   useEffect(() => {
     getKids().then(fresh => { if (fresh.length) setKids(fresh) }).catch(() => {})
@@ -28,8 +31,20 @@ export default function Profile({ onLogout }) {
     onLogout()
   }
 
-  async function handleAddKid(name) {
-    const newKid = await createKid(name)
+  // only the list is updated: setActiveKid would leave the profile screen
+  async function handleChangeAge(age) {
+    setAgeError('')
+    try {
+      const updated = await saveKidAge(activeKid.id, age)
+      setKids(prev => prev.map(k => k.id === updated.id ? updated : k))
+      setEditAge(false)
+    } catch { setAgeError('Une erreur est survenue.') }
+  }
+
+  async function handleAddKid(name, age) {
+    let newKid = await createKid(name)
+    // if this fails, the app asks for the age on the next screen
+    try { newKid = await saveKidAge(newKid.id, age) } catch (e) { console.warn('Could not save age:', e) }
     setKids(prev => [...prev, newKid])
     setActiveKid(newKid)
     setShowAddKid(false)
@@ -69,6 +84,24 @@ export default function Profile({ onLogout }) {
                 <p className="font-body text-xs mt-0.5" style={{ color: '#9ca3af' }}>Enfant{kids.length > 1 ? 's' : ''}</p>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Âge de l'enfant actif */}
+        {activeKid && (
+          <div className="mb-8" style={{ ...CARD, borderRadius: 28, padding: 18 }}>
+            <button onClick={() => setEditAge(v => !v)} className="w-full flex items-center justify-between">
+              <span className="font-display font-bold text-base text-ink">
+                Âge : {currentAge(kids.find(k => k.id === activeKid.id) || activeKid) ?? '?'} ans
+              </span>
+              <span className="font-body font-bold text-sm" style={{ color: '#7c3aed' }}>{editAge ? 'Annuler' : 'Modifier'}</span>
+            </button>
+            {editAge && (
+              <div className="mt-4">
+                <AgePicker value={currentAge(kids.find(k => k.id === activeKid.id) || activeKid)} onPick={handleChangeAge} />
+                {ageError && <p className="font-body text-sm font-bold text-center mt-2" style={{ color: '#6b7280' }}>{ageError}</p>}
+              </div>
+            )}
           </div>
         )}
 
@@ -172,13 +205,14 @@ export default function Profile({ onLogout }) {
 
 function AddKidModal({ onConfirm, onClose }) {
   const [name, setName] = useState('')
+  const [age, setAge] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   async function handleSubmit() {
-    if (!name.trim()) return
+    if (!name.trim() || !age) return
     setSaving(true); setError('')
-    try { await onConfirm(name.trim()) }
+    try { await onConfirm(name.trim(), age) }
     catch { setError('Une erreur est survenue.'); setSaving(false) }
   }
 
@@ -194,8 +228,10 @@ function AddKidModal({ onConfirm, onClose }) {
           style={{ border: '1.5px solid #e5e7eb', background: 'white' }}
           onFocus={e => e.target.style.borderColor = '#7c3aed'}
           onBlur={e => e.target.style.borderColor = '#e5e7eb'} />
+        <p className="font-display font-bold text-base text-ink mb-2">Âge</p>
+        <div className="mb-4"><AgePicker value={age} onPick={setAge} /></div>
         {error && <p className="font-body text-sm font-bold text-center mb-2" style={{ color: '#6b7280' }}>{error}</p>}
-        <button onClick={handleSubmit} disabled={!name.trim() || saving}
+        <button onClick={handleSubmit} disabled={!name.trim() || !age || saving}
           className="w-full disabled:opacity-40 text-white font-display font-bold text-lg rounded-full py-4 transition-all active:scale-95"
           style={{ background: '#7c3aed', boxShadow: name.trim() ? '0 4px 16px rgba(124,58,237,0.3)' : 'none' }}>
           {saving ? '...' : 'Ajouter'}
