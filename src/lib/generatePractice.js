@@ -30,6 +30,7 @@ async function callGeneratePractice(body) {
     if (response.status === 429) throw new Error('RATE_LIMIT')
     if (response.status === 503) throw new Error('DAILY_LIMIT')
     if (response.status === 402) throw new Error('SUBSCRIPTION_REQUIRED')
+    if (response.status === 422) throw new Error('NOT_A_LESSON')
     throw new Error(err.error || 'Failed to generate practice')
   }
 
@@ -41,7 +42,7 @@ async function callGeneratePractice(body) {
 }
 
 // ── First practice from a new photo (replaces generateExam + saveExam) ──
-export async function generatePractice(files, { kidId, chapterId }) {
+export async function generatePractice(files, { kidId, chapterId, force = false }) {
   if (!kidId) throw new Error('kidId is required')
   if (!chapterId) throw new Error('chapterId is required')
 
@@ -53,7 +54,7 @@ export async function generatePractice(files, { kidId, chapterId }) {
     }))
   )
 
-  return callGeneratePractice({ mode: 'new', kid_id: kidId, chapter_id: chapterId, images })
+  return callGeneratePractice({ mode: 'new', kid_id: kidId, chapter_id: chapterId, images, force })
 }
 
 // ── "Practice more" on the same lesson (replaces regenerateExam) ──
