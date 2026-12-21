@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { completeQuiz, updateStreak } from '../lib/economy'
 import { logQuestionAttempt } from '../lib/performance'
-import { gradeAnswer } from '../lib/grading'
+import { gradeAnswer, gradeTap } from '../lib/grading'
 import StreakPopup from './StreakPopup'
 import CoinPopup from './CoinPopup'
 import { useLang } from '../lib/LangContext'
@@ -188,14 +188,6 @@ function normalize(str) {
     .replace(/[.,!?;:"']/g, '')
 }
 
-function answersMatch(a, b) {
-  const na = normalize(a), nb = normalize(b)
-  if (na === nb) return true
-  const isLatin = s => /^[\x20-\x7E]+$/.test(s)
-  if (isLatin(na) && isLatin(nb)) return na.replace(/s/,'')===nb.replace(/s/, '')
-  return false
-}
-
 function wordSetMatches(selectedPhrases, targetPhrases) {
   if (!Array.isArray(selectedPhrases) || !Array.isArray(targetPhrases)) return false
   const required = targetPhrases.filter(w => !FORGIVEN_WORDS.has(normalize(w)))
@@ -206,19 +198,16 @@ function wordSetMatches(selectedPhrases, targetPhrases) {
   return a.every((w, i) => w === b[i])
 }
 
-// typed answers + choice/reason use the human-like grading in lib/grading.js
+// tapped and typed answers are all graded in lib/grading.js
 function isAnswerCorrect(q, answer) {
   if (!q) return false
   if (q.type === 'text_highlight') return wordSetMatches(answer, q.target_words)
-  if (q.type === 'fill_blank' || q.type === 'short_answer' || q.type === 'choice_reason') {
-    return gradeAnswer(q, answer).correct
-  }
-  return answersMatch(answer, q.correct_answer)
+  return gradeAnswer(q, answer).correct
 }
 
 function MCQCard({ option, selected, revealed, correct, onSelect, big }) {
   const isSelected = selected === option
-  const isCorrect  = option === correct
+  const isCorrect  = gradeTap(option, correct)
 
   let borderColor = '#e5e7eb', bgColor = 'white', textColor = '#3C3C3C'
   if (revealed) {
