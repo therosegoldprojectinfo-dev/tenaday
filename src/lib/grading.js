@@ -1,6 +1,12 @@
-// grading.js — human-like correction for quiz.jsx
-// Forgives: hyphens, apostrophes, accents, capitals, plurals, articles, small typos.
-//   "attaque-surprise" = "attaque surprise" = "attaques surprises" = "attaque surprize"
+// grading.js — correction for Quiz.jsx
+//
+// Tapped answers (mcq, true_false): only the exact right option counts.
+// Typed answers have two modes, set per question by q.grading:
+//   'strict'  (default, grammar / spelling): accents and endings must be exact, no typos.
+//   'relaxed' (history / science): accents, plural s/x, small words and one typo are forgiven.
+// Both modes forgive capitals, extra spaces, a final period and apostrophe style.
+// A hyphen counts as a space, because the hyphen is hidden on the kid keyboard's 123 layer.
+// q.accepted_answers (optional) lists other answers that are also right.
 
 const STOP = new Set([
   'the', 'a', 'an', 'of', 'to', 'is', 'are',
@@ -18,6 +24,18 @@ export function norm(s) {
     .replace(/[-–—_'’`]/g, ' ')                 // hyphen / apostrophe = space
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ').trim()
+}
+
+// exact comparison: keeps accents and every letter
+export function exact(s) {
+  return String(s ?? '').normalize('NFC').toLowerCase()
+    .replace(/[’‘ʼ`´]/g, "'")
+    .replace(/œ/g, 'oe')
+    .replace(/[-‐‑–—]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*'\s*/g, "'")
+    .trim()
+    .replace(/(?<=[\p{L}\p{N}])\s*\.$/u, '')
 }
 
 // plural -> singular (eaux, animaux, chats, flowers...), Arabic "ال" removed
@@ -57,7 +75,7 @@ function sameWord(a, b) {
   if (/\d/.test(a) || /\d/.test(b)) return false
   const n = Math.max(a.length, b.length)
   if (n < 5) return false
-  return lev(a, b) <= (n >= 9 ? 2 : 1)
+  return lev(a, b) <= 1
 }
 
 // ---- math answers: fractions, exponents, equations ("3/7", "2^5", "6 × 7") ----
@@ -83,17 +101,30 @@ function gradeMath(input, correct) {
   return false
 }
 
-// fill_blank: 1-3 word answer
-export function gradeFill(input, correct, forgiven) {
-  if (MATH_SIGNS.test(String(correct ?? '')) || MATH_SIGNS.test(String(input ?? ''))) {
-    return gradeMath(input, correct)
-  }
+// an answer made only of digits and number punctuation: "12", "-5", "3,5", "1 000"
+const NUMERIC = /^[\s\d.,\-−]*\d[\s\d.,\-−]*$/
+
+function relaxedMatch(input, correct, forgiven) {
   const stop = stopSet(forgiven)
   let a = tokens(input, stop), b = tokens(correct, stop)
   if (!b.length) { a = tokens(input, new Set()); b = tokens(correct, new Set()) }  // lesson is ABOUT the small words (le/la...): compare them
   if (!a.length || !b.length) return false
   if (a.length === b.length && a.every((w, i) => sameWord(w, b[i]))) return true
   return sameWord(a.join(''), b.join(''))      // "attaquesurprise" = "attaque surprise"
+}
+
+export function gradeFill(input, correct, forgiven, mode = 'strict') {
+  const c = String(correct ?? ''), i = String(input ?? '')
+  if (MATH_SIGNS.test(c) || MATH_SIGNS.test(i) || NUMERIC.test(c)) return gradeMath(i, c)
+  if (mode === 'relaxed') return relaxedMatch(i, c, forgiven)
+  const a = exact(i)
+  return !!a && a === exact(c)
+}
+
+// tapped answer: the option itself
+export function gradeTap(choice, correct) {
+  if (choice == null) return false
+  return exact(choice) === exact(correct)
 }
 
 // short_answer + reason part of choice_reason
@@ -122,13 +153,9 @@ export function gradeKeywords(input, keywords, need = 1, forgiven) {
 //   answer = string, or { choice, reason } for choice_reason
 export function gradeAnswer(q, answer) {
   switch (q.type) {
-    case 'mcq':
-    case 'true_false': {
-      const ok = norm(answer) === norm(q.correct_answer)
-      return { score: ok ? 1 : 0, correct: ok }
-    }
     case 'fill_blank': {
-      const ok = gradeFill(answer, q.correct_answer, q.forgiven)
+      const accepted = [q.correct_answer, ...(Array.isArray(q.accepted_answers) ? q.accepted_answers : [])]
+      const ok = accepted.some((c) => gradeFill(answer, c, q.forgiven, q.grading))
       return { score: ok ? 1 : 0, correct: ok }
     }
     case 'short_answer': {
@@ -136,22 +163,14 @@ export function gradeAnswer(q, answer) {
       return { score: g.score, correct: g.ok, partial: !g.ok && g.hits > 0 }
     }
     case 'choice_reason': {
-      const choiceOk = answer?.choice === q.correct_answer
+      const choiceOk = gradeTap(answer?.choice, q.correct_answer)
       const g = gradeKeywords(answer?.reason, q.keywords, q.min_groups || 1, q.forgiven)
       const score = (choiceOk ? 0.5 : 0) + (g.ok ? 0.5 : 0)
       return { score, correct: score === 1, partial: score > 0 && score < 1, choiceOk, reasonOk: g.ok }
     }
-    default:
-      return { score: 0, correct: false }
+    default: {   // mcq, true_false
+      const ok = gradeTap(answer, q.correct_answer)
+      return { score: ok ? 1 : 0, correct: ok }
+    }
   }
 }
-
-/* ---------- how to wire it in quiz.jsx ----------
- * short_answer : one text input        -> gradeAnswer(q, text)
- * choice_reason: option buttons, then a text input "Why?"
- *                                        -> gradeAnswer(q, { choice, reason })
- * fill_blank   : replace your old comparison with gradeAnswer(q, text)
- * After answering, show q.correct_answer + q.explanation.
- * partial === true  -> show "Almost!" and count score (0.5), not 0.
- * Remove old handling of text_highlight / visual_count (the new function no longer sends them).
- */
