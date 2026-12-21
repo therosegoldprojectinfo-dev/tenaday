@@ -4,6 +4,7 @@ import { logQuestionAttempt } from '../lib/performance'
 import { gradeAnswer, gradeTap } from '../lib/grading'
 import StreakPopup from './StreakPopup'
 import CoinPopup from './CoinPopup'
+import { Congrats, EndChoices } from './QuizEnd'
 import { useLang } from '../lib/LangContext'
 import { t } from '../lib/i18n'
 import MathText, { hasMath } from '../lib/MathText'
@@ -105,7 +106,7 @@ function QuitPopup({ visible, onStay, onLeave }) {
   )
 }
 
-function ResultsScreen({ questions, answers, topic, onDone, coinsEarned, isTrial = false, isReplay = false }) {
+function ResultsScreen({ questions, answers, topic, onDone }) {
   const lang = useLang()
   const correct = questions.filter((q, i) => isAnswerCorrect(q, answers[i])).length
   const total   = questions.length
@@ -116,8 +117,6 @@ function ResultsScreen({ questions, answers, topic, onDone, coinsEarned, isTrial
   else if (pct >= 80) { emoji = '🎉'; headlineKey = 'quiz_results_great';   subKey = 'quiz_results_great_sub' }
   else if (pct >= 60) { emoji = '😊'; headlineKey = 'quiz_results_good';    subKey = 'quiz_results_good_sub' }
   else                { emoji = '💪'; headlineKey = 'quiz_results_keep';    subKey = 'quiz_results_keep_sub' }
-
-  if (!isTrial && coinsEarned > 0) return <CoinPopup coinsEarned={coinsEarned} onDone={onDone} />
 
   return (
     <div className="bg-white flex flex-col items-center px-6 py-10 gap-5" style={{ height: '100%', overflowY: 'auto' }}>
@@ -130,28 +129,13 @@ function ResultsScreen({ questions, answers, topic, onDone, coinsEarned, isTrial
           <h2 className="font-display font-extrabold text-3xl text-ink mt-1">{t(lang, headlineKey)}</h2>
           <p className="font-body text-base text-muted mt-1">{t(lang, subKey)}</p>
         </div>
-        {isTrial ? (
-          <div className="flex items-center gap-4 rounded-2xl px-6 py-4 w-full" style={{ background: '#f5f3ff' }}>
-            <span style={{ fontSize: 40 }}>🎯</span>
-            <div>
-              <p className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: '#7c3aed' }}>{lang === 'ar' ? 'نتيجتك' : 'Your score'}</p>
-              <p className="font-display font-extrabold text-3xl" style={{ color: '#7c3aed' }}>{correct}/{total}</p>
-            </div>
+        <div className="flex items-center gap-4 rounded-2xl px-6 py-4 w-full" style={{ background: '#f5f3ff' }}>
+          <span style={{ fontSize: 40 }}>🎯</span>
+          <div>
+            <p className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: '#7c3aed' }}>{lang === 'ar' ? 'نتيجتك' : 'Your score'}</p>
+            <p className="font-display font-extrabold text-3xl" style={{ color: '#7c3aed' }}>{correct}/{total}</p>
           </div>
-        ) : isReplay ? (
-          <div className="rounded-2xl px-6 py-4 text-center" style={{ background: '#fafafa', border: '2px solid #f3f4f6' }}>
-            <p className="font-display font-bold text-base text-muted">{lang === 'ar' ? '✅ لقد أكملت هذا التحدي من قبل' : '✅ You already completed this quiz'}</p>
-            <p className="font-body text-xs text-muted mt-1">{lang === 'ar' ? 'العملات تُمنح مرة واحدة فقط لكل تحدٍّ' : 'Coins are awarded once per quiz'}</p>
-          </div>
-        ) : (
-          <div className="flex items-center gap-4 rounded-2xl px-6 py-4 w-full" style={{ background: '#f5f3ff' }}>
-            <span style={{ fontSize: 40 }}>🎯</span>
-            <div>
-              <p className="font-body text-xs font-bold uppercase tracking-widest" style={{ color: '#7c3aed' }}>{lang === 'ar' ? 'نتيجتك' : 'Your score'}</p>
-              <p className="font-display font-extrabold text-3xl" style={{ color: '#7c3aed' }}>{correct}/{total}</p>
-            </div>
-          </div>
-        )}
+        </div>
         <button onClick={onDone} className="w-full text-white font-display font-bold text-xl rounded-2xl py-5 transition-all active:scale-95"
           style={{ background: '#7c3aed', boxShadow: '0 4px 0 #5b21b6' }}>
           {t(lang, 'quiz_results_continue')}
@@ -389,12 +373,20 @@ function FireModeOverlay({ streakKey, consecutiveCorrect }) {
   )
 }
 
-export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
+const shuffled = (list) => [...list].sort(() => Math.random() - 0.5)
+
+// first run, then an optional single replay of the missed questions
+export default function Quiz(props) {
+  const [redo, setRedo] = useState(null)
+  return <QuizRun key={redo ? 'redo' : 'first'} {...props} redo={redo} onRedo={setRedo} />
+}
+
+function QuizRun({ exam, onDone, onQuit, onNewExam, kidId, kidName, chapterId, isTrial = false, redo, onRedo }) {
   const lang = useLang()
 
   const questions = useMemo(
-    () => (exam.questions || []).map(cleanQuestion),
-    [exam.questions]
+    () => redo || (exam.questions || []).map(cleanQuestion),
+    [exam.questions, redo]
   )
   const topic = exam.topic || 'Quiz'
 
@@ -415,7 +407,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
   const [saving,             setSaving]            = useState(false)
   const [coinSaveError,      setCoinSaveError]     = useState(false)
   const [coinsEarned,        setCoinsEarned]       = useState(0)
-  const [isReplay,           setIsReplay]          = useState(false)
+  const [showChoices,        setShowChoices]       = useState(false)
   const [consecutiveCorrect, setConsecutiveCorrect]= useState(0)
   const [fireKey,            setFireKey]           = useState(0)
 
@@ -465,7 +457,8 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
     setAnswers(newAnswers)
 
     if (idx === total - 1) {
-      if (isTrial) { setShowResults(true); return }
+      // a redo earns nothing and changes nothing
+      if (isTrial || redo) { setShowResults(true); return }
       setSaving(true); setCoinSaveError(false)
       try {
         const correctCount = questions.filter((q, i) => {
@@ -478,7 +471,6 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
           .map(({ q }) => q.id)
         const { coinsAwarded } = await completeQuiz(exam.id, kidId, { correct: correctCount, total, wrongIds })
         setCoinsEarned(coinsAwarded)
-        if (coinsAwarded === 0) setIsReplay(true)
         const { streakCount: sc, isNewDay } = await updateStreak(kidId)
         if (isNewDay) { setStreakCount(sc); setShowStreak(true) } else { setShowResults(true) }
       } catch (e) { console.error(e); setCoinSaveError(true); setSaving(false) }
@@ -510,7 +502,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
       })
     } else { setConsecutiveCorrect(0) }
 
-    if (!isTrial && kidId) {
+    if (!isTrial && !redo && kidId) {
       const timeSeconds = Math.round((Date.now() - questionStartRef.current) / 1000)
       // keep the logged answer a plain string for choice_reason
       const givenAnswer = q.type === 'choice_reason' ? `${answer.choice} — ${answer.reason}` : answer
@@ -532,7 +524,7 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
             const correctCount = questions.filter((q, i) => isAnswerCorrect(q, answers[i])).length
             const wrongIds = questions.filter((q, i) => !isAnswerCorrect(q, answers[i])).map(q => q.id)
             const { coinsAwarded } = await completeQuiz(exam.id, kidId, { correct: correctCount, total, wrongIds })
-            setCoinsEarned(coinsAwarded); if (coinsAwarded === 0) setIsReplay(true)
+            setCoinsEarned(coinsAwarded)
             const { streakCount: sc, isNewDay } = await updateStreak(kidId)
             if (isNewDay) { setStreakCount(sc); setShowStreak(true) } else setShowResults(true)
           } catch { setCoinSaveError(true) }
@@ -546,17 +538,24 @@ export default function Quiz({ exam, onDone, onQuit, kidId, isTrial = false }) {
     </div>
   )
 
-  if (showResults) return (
-    <ResultsScreen
-      questions={questions}
-      answers={answers}
-      topic={topic}
-      onDone={onDone}
-      coinsEarned={coinsEarned}
-      isTrial={isTrial}
-      isReplay={isReplay}
-    />
-  )
+  if (showResults) {
+    if (isTrial) return <ResultsScreen questions={questions} answers={answers} topic={topic} onDone={onDone} />
+    if (!showChoices) {
+      const next = () => setShowChoices(true)
+      return coinsEarned > 0
+        ? <CoinPopup coinsEarned={coinsEarned} onDone={next} />
+        : <Congrats name={kidName} onContinue={next} />
+    }
+    const missed = redo ? [] : questions.filter((item, i) => !isAnswerCorrect(item, answers[i]))
+    return (
+      <EndChoices
+        missedCount={missed.length}
+        onRedo={() => onRedo(missed.map(m => (m.type === 'mcq' || m.type === 'choice_reason') ? { ...m, options: shuffled(m.options) } : m))}
+        exam={exam} kidId={kidId} chapterId={chapterId}
+        onNewExam={onNewExam} onDone={onDone}
+      />
+    )
+  }
   if (!q) return null
 
   const checkDisabled =
