@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { createKid, getKids } from '../lib/kids'
+import { createKid, getKids, saveKidAge } from '../lib/kids'
+import { AgePicker } from '../components/AgePicker'
 
 const RADIUS = 999
 const BORDER = '1.5px solid #e2e8f0'
@@ -18,6 +19,7 @@ export default function PostPaymentSetup({ sessionId, onComplete }) {
   const [username, setUsername] = useState('')
   const [kidName,  setKidName]  = useState('')
   const [password, setPassword] = useState('')
+  const [kidAge,   setKidAge]   = useState(null)
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
 
@@ -52,6 +54,7 @@ export default function PostPaymentSetup({ sessionId, onComplete }) {
     if (!email.trim())       { setError('Impossible de récupérer votre courriel. Réessayez.'); return }
     if (!username.trim())    { setError("Entrez un nom d'utilisateur"); return }
     if (!kidName.trim())     { setError("Entrez le prénom de votre enfant"); return }
+    if (!kidAge)             { setError("Choisissez l'âge de votre enfant"); return }
     if (password.length < 6) { setError('Le mot de passe doit contenir au moins 6 caractères'); return }
 
     setLoading(true)
@@ -146,6 +149,9 @@ export default function PostPaymentSetup({ sessionId, onComplete }) {
     }
     if (!kid) throw new Error("Presque terminé ! Réessayez pour finaliser le profil de votre enfant.")
 
+    // Si l'enregistrement de l'âge échoue, l'app le redemandera à l'ouverture
+    try { kid = await saveKidAge(kid.id, kidAge) } catch (e) { console.warn('Could not save age:', e) }
+
     onComplete({ kid })
     setTimeout(() => { window.location.href = '/?subscribed=true' }, 2000)
   }
@@ -208,6 +214,11 @@ export default function PostPaymentSetup({ sessionId, onComplete }) {
               onFocus={e => e.target.style.borderColor = '#1a202c'}
               onBlur={e => e.target.style.borderColor = '#e2e8f0'}
             />
+          </div>
+
+          <div style={s.field}>
+            <label style={labelStyle}>Âge de votre enfant</label>
+            <AgePicker value={kidAge} onPick={age => { setKidAge(age); setError('') }} />
           </div>
 
           <div style={s.field}>
