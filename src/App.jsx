@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ensureAuth } from './lib/auth'
 import Login from './screens/Login'
 import { getStreak } from './lib/economy'
-import { getKids, createKid } from './lib/kids'
+import { getKids, createKid, saveKidAge } from './lib/kids'
+import AgeGate from './components/AgePicker'
 import Nav from './components/Nav'
 import Chapters from './screens/Chapters'
 import CurrentChapter from './screens/CurrentChapter'
@@ -161,6 +162,23 @@ export default function App() {
               console.error('Failed to load kids after login:', e)
               setLoginError?.(lang === 'ar' ? 'حدث خطأ ما. حاول مرة أخرى.' : 'Something went wrong. Please try again.')
             }
+          }}
+        />
+      </LangContext.Provider>
+    )
+  }
+
+  // A child with no age yet: ask once. (undefined = column not there yet, so don't block)
+  if (activeKid && activeKid.age === null) {
+    return (
+      <LangContext.Provider value={lang}>
+        <AgeGate
+          key={activeKid.id}
+          kid={activeKid}
+          onSave={async (age) => {
+            const updated = await saveKidAge(activeKid.id, age)
+            setKids(prev => prev.map(k => k.id === updated.id ? updated : k))
+            setActiveKid(updated)
           }}
         />
       </LangContext.Provider>
