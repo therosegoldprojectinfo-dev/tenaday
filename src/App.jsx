@@ -208,6 +208,16 @@ export default function App() {
     }
   }
 
+  // refresh streak and coins after a quiz
+  function refreshKid() {
+    if (!activeKid) return
+    getStreak(activeKid.id).then(s => setStreak(s.count)).catch(() => {})
+    getKids().then(list => {
+      const updated = list.find(k => k.id === activeKid.id)
+      if (updated) setActiveKid(updated)
+    }).catch(() => {})
+  }
+
   const showNav = !HIDE_NAV.includes(screen)
 
   const kidContextValue = {
@@ -304,16 +314,10 @@ export default function App() {
               <Quiz
                 exam={exam}
                 kidId={activeKid?.id}
-                onDone={() => {
-                  go({ screen: 'current_chapter' })
-                  if (activeKid) {
-                    getStreak(activeKid.id).then(s => setStreak(s.count)).catch(() => {})
-                    getKids().then(kids => {
-                      const updated = kids.find(k => k.id === activeKid.id)
-                      if (updated) setActiveKid(updated)
-                    }).catch(() => {})
-                  }
-                }}
+                kidName={activeKid.name}
+                chapterId={chapter?.id}
+                onDone={() => { go({ screen: 'current_chapter' }); refreshKid() }}
+                onNewExam={newExam => { handleNewExamReady(newExam); refreshKid() }}
               />
             )}
 
