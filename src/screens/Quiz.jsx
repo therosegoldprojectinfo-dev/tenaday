@@ -540,13 +540,10 @@ function QuizRun({ exam, onDone, onQuit, onNewExam, kidId, kidName, chapterId, i
 
   if (showResults) {
     if (isTrial) return <ResultsScreen questions={questions} answers={answers} topic={topic} onDone={onDone} />
-    if (!showChoices) {
-      const next = () => setShowChoices(true)
-      return coinsEarned > 0
-        ? <CoinPopup coinsEarned={coinsEarned} onDone={next} />
-        : <Congrats name={kidName} onContinue={next} />
-    }
-    const missed = redo ? [] : questions.filter((item, i) => !isAnswerCorrect(item, answers[i]))
+    // the choices screen is only for the first time (the one that earns coins)
+    if (!(coinsEarned > 0)) return <Congrats name={kidName} onContinue={onDone} />
+    if (!showChoices) return <CoinPopup coinsEarned={coinsEarned} onDone={() => setShowChoices(true)} />
+    const missed = questions.filter((item, i) => !isAnswerCorrect(item, answers[i]))
     return (
       <EndChoices
         missedCount={missed.length}
