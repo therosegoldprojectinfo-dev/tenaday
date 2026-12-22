@@ -548,6 +548,7 @@ function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, 
       <FixMistakes
         name={kidName} count={missed.length}
         onRedo={() => onRedo(missed.map(m => (m.type === 'mcq' || m.type === 'choice_reason') ? { ...m, options: shuffled(m.options) } : m))}
+        onSkip={onDone}
       />
     )
   }
