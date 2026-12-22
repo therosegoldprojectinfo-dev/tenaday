@@ -15,17 +15,19 @@ export function Congrats({ name, onContinue }) {
 }
 
 // first completion with mistakes: one job, correct them
-export function FixMistakes({ name, count, onRedo }) {
+export function FixMistakes({ name, count, onRedo, onSkip }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center px-9" style={{ background: '#FEF0E9' }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Young+Serif&display=swap');`}</style>
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center px-9 bg-white">
       <div className="w-full max-w-sm flex flex-col items-center text-center">
         <img src="/turtle.svg" alt="" style={{ height: 'min(300px, 42dvh)' }} />
-        <p className="mt-8 text-2xl leading-snug" style={{ fontFamily: "'Young Serif', Georgia, serif", color: '#111' }}>
+        <p className="mt-8 font-display font-bold text-2xl leading-snug" style={{ color: '#111' }}>
           {name ? `${name}, tu` : 'Tu'} as {count} {count === 1 ? 'erreur' : 'erreurs'},<br />corrige-toi !
         </p>
         <button onClick={onRedo} className="w-full mt-10 py-4 rounded-full font-display font-bold text-lg text-white transition-all active:scale-95" style={{ background: '#000' }}>
           Re-pratiquer
+        </button>
+        <button onClick={onSkip} className="mt-4 py-2 px-4 font-display font-semibold text-base text-gray-500 underline underline-offset-4">
+          Passer
         </button>
       </div>
     </div>
