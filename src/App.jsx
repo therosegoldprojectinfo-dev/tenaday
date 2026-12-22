@@ -315,9 +315,7 @@ export default function App() {
                 exam={exam}
                 kidId={activeKid?.id}
                 kidName={activeKid.name}
-                chapterId={chapter?.id}
                 onDone={() => { go({ screen: 'current_chapter' }); refreshKid() }}
-                onNewExam={newExam => { handleNewExamReady(newExam); refreshKid() }}
               />
             )}
 
