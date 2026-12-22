@@ -19,7 +19,7 @@ export function FixMistakes({ name, count, onRedo, onSkip }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center px-9 bg-white">
       <div className="w-full max-w-sm flex flex-col items-center text-center">
-        <img src="/turtle.svg" alt="" style={{ height: 'min(300px, 42dvh)' }} />
+        <img src="/pencil.svg" alt="" style={{ height: 'min(300px, 42dvh)' }} />
         <p className="mt-8 font-display font-bold text-2xl leading-snug" style={{ color: '#111' }}>
           {name ? `${name}, tu` : 'Tu'} as {count} {count === 1 ? 'erreur' : 'erreurs'},<br />corrige-toi !
         </p>
