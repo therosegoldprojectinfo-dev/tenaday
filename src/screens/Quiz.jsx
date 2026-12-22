@@ -4,7 +4,7 @@ import { logQuestionAttempt } from '../lib/performance'
 import { gradeAnswer, gradeTap } from '../lib/grading'
 import StreakPopup from './StreakPopup'
 import CoinPopup from './CoinPopup'
-import { Congrats, EndChoices } from './QuizEnd'
+import { Congrats, FixMistakes } from './QuizEnd'
 import { useLang } from '../lib/LangContext'
 import { t } from '../lib/i18n'
 import MathText, { hasMath } from '../lib/MathText'
@@ -381,7 +381,7 @@ export default function Quiz(props) {
   return <QuizRun key={redo ? 'redo' : 'first'} {...props} redo={redo} onRedo={setRedo} />
 }
 
-function QuizRun({ exam, onDone, onQuit, onNewExam, kidId, kidName, chapterId, isTrial = false, redo, onRedo }) {
+function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, onRedo }) {
   const lang = useLang()
 
   const questions = useMemo(
@@ -540,16 +540,14 @@ function QuizRun({ exam, onDone, onQuit, onNewExam, kidId, kidName, chapterId, i
 
   if (showResults) {
     if (isTrial) return <ResultsScreen questions={questions} answers={answers} topic={topic} onDone={onDone} />
-    // the choices screen is only for the first time (the one that earns coins)
+    // coins are only given the first time; a replay or a redo just says well done
     if (!(coinsEarned > 0)) return <Congrats name={kidName} onContinue={onDone} />
-    if (!showChoices) return <CoinPopup coinsEarned={coinsEarned} onDone={() => setShowChoices(true)} />
     const missed = questions.filter((item, i) => !isAnswerCorrect(item, answers[i]))
+    if (!showChoices) return <CoinPopup coinsEarned={coinsEarned} onDone={missed.length ? () => setShowChoices(true) : onDone} />
     return (
-      <EndChoices
-        missedCount={missed.length}
+      <FixMistakes
+        name={kidName} count={missed.length}
         onRedo={() => onRedo(missed.map(m => (m.type === 'mcq' || m.type === 'choice_reason') ? { ...m, options: shuffled(m.options) } : m))}
-        exam={exam} kidId={kidId} chapterId={chapterId}
-        onNewExam={onNewExam} onDone={onDone}
       />
     )
   }
