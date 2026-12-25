@@ -549,26 +549,13 @@ export default function Quiz({ exam, onDone, onQuit, kidId, kidName, isTrial = f
     }
   }
 
-  if (showStreak) return <StreakPopup streakCount={streakCount} onClose={() => { setShowStreak(false); setShowResults(true) }} />
-
   if (coinSaveError) return (
     <div className="flex items-center justify-center bg-white" style={{ height: '100%' }}>
       <div className="flex flex-col items-center gap-6 px-8 max-w-sm text-center">
         <img src="/nav-profile.png" alt="" className="w-28 h-auto" />
         <p className="font-display font-bold text-xl text-ink">{lang === 'ar' ? 'تعذّر حفظ عملاتك 😅' : "Couldn't save your coins 😅"}</p>
         <p className="font-body text-sm text-muted">{lang === 'ar' ? 'تحقق من اتصالك بالإنترنت وحاول مجدداً' : 'Check your connection and try again'}</p>
-        <button onClick={async () => {
-          setCoinSaveError(false); setSaving(true)
-          try {
-            const correctCount = questions.filter((q, i) => isAnswerCorrect(q, answers[i])).length
-            const wrongIds = questions.filter((q, i) => !isAnswerCorrect(q, answers[i])).map(q => q.id)
-            const { coinsAwarded } = await completeQuiz(exam.id, kidId, { correct: correctCount, total, wrongIds })
-            setCoinsEarned(coinsAwarded)
-            const { streakCount: sc, isNewDay } = await updateStreak(kidId)
-            if (isNewDay) { setStreakCount(sc); setShowStreak(true) } else setShowResults(true)
-          } catch { setCoinSaveError(true) }
-          setSaving(false)
-        }}
+        <button onClick={() => finishQuiz(answers)}
           className="w-full text-white font-display font-bold text-lg rounded-2xl py-4 transition-all active:scale-95"
           style={{ background: '#7c3aed', boxShadow: '0 4px 0 #5b21b6' }}>
           {lang === 'ar' ? 'حاول مجدداً' : 'Try again'}
@@ -577,20 +564,22 @@ export default function Quiz({ exam, onDone, onQuit, kidId, kidName, isTrial = f
     </div>
   )
 
-  if (showResults) {
-    if (isTrial) return <ResultsScreen questions={questions} answers={answers} topic={topic} onDone={onDone} />
-    // coins are only given the first time; a replay or a redo just says well done
-    if (!(coinsEarned > 0)) return <Congrats name={kidName} onContinue={onDone} />
-    const missed = questions.filter((item, i) => !isAnswerCorrect(item, answers[i]))
-    if (!showChoices) return <CoinPopup coinsEarned={coinsEarned} onDone={missed.length ? () => setShowChoices(true) : onDone} />
-    return (
-      <FixMistakes
-        name={kidName} count={missed.length}
-        onRedo={() => onRedo(missed.map(m => (m.type === 'mcq' || m.type === 'choice_reason') ? { ...m, options: shuffled(m.options) } : m))}
-        onSkip={onDone}
-      />
-    )
-  }
+  // trial: simple results screen
+  if (showResults) return <ResultsScreen questions={questions} answers={answers} topic={topic} onDone={onDone} />
+
+  // end of quiz (real kids): intro -> review -> reward
+  if (phase === 'intro') return (
+    <MistakesIntro name={kidName} count={mistakes.length} ready={explainReady} onStart={startReview} />
+  )
+  if (phase === 'review' && cards[cardIdx]) return (
+    <MistakeReview
+      card={cards[cardIdx]} index={cardIdx} total={cards.length}
+      onNext={() => (cardIdx + 1 < cards.length ? setCardIdx(cardIdx + 1) : setPhase('reward'))}
+    />
+  )
+  if (phase === 'reward') return (
+    <QuizReward name={kidName} streak={reward.streak} coins={reward.coins} onContinue={onDone} />
+  )
   if (!q) return null
 
   const checkDisabled =
