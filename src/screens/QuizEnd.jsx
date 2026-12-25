@@ -95,9 +95,21 @@ export function MistakeReview({ card, index, total, onNext }) {
             </p>
           </div>
 
-          <p className="mt-6 font-body text-lg leading-relaxed text-ink" dir="auto">
-            <MathText text={explanation} />
-          </p>
+          {/* explanation card: white, soft shadow, a bit more room on top than on the sides */}
+          <div
+            className="mt-7 bg-white"
+            style={{
+              borderRadius: 24,
+              padding: '28px 20px 24px',
+              border: '1px solid rgba(15,23,42,0.05)',
+              boxShadow: '0 10px 40px rgba(15,23,42,0.10), 0 2px 8px rgba(15,23,42,0.05)',
+            }}
+          >
+            <p className="font-display font-extrabold text-xl text-ink" dir="auto">💡 Pourquoi ?</p>
+            <p className="mt-3 font-body text-lg leading-relaxed text-ink" dir="auto">
+              <MathText text={explanation} />
+            </p>
+          </div>
         </div>
       </div>
 
