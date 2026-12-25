@@ -2,9 +2,8 @@ import { useState, useMemo, useRef, useEffect } from 'react'
 import { completeQuiz, updateStreak } from '../lib/economy'
 import { logQuestionAttempt } from '../lib/performance'
 import { gradeAnswer, gradeTap } from '../lib/grading'
-import StreakPopup from './StreakPopup'
-import CoinPopup from './CoinPopup'
-import { Congrats, FixMistakes } from './QuizEnd'
+import { MistakesIntro, MistakeReview, QuizReward } from './QuizEnd'
+import { requestExplanation } from '../lib/explainMistake'
 import { useLang } from '../lib/LangContext'
 import { t } from '../lib/i18n'
 import MathText, { hasMath } from '../lib/MathText'
@@ -13,6 +12,11 @@ import KidKeyboard from '../components/KidKeyboard'
 import { EMPTY as EMPTY_ANSWER, serialize as serializeAnswer } from '../lib/answerModel'
 
 const COINS_PER_QUESTION = 2
+
+// after the quiz, wait at most this long for explanations still being written
+const EXPLAIN_WAIT_MS = 6000
+// question types the generator produces; older types simply get no explanation card
+const EXPLAINABLE = new Set(['mcq', 'true_false', 'fill_blank'])
 
 // ── Kid feedback: soft chime (no audio file needed) + short vibration ──
 const SOUND_ON = true   // set to false to mute
@@ -373,20 +377,12 @@ function FireModeOverlay({ streakKey, consecutiveCorrect }) {
   )
 }
 
-const shuffled = (list) => [...list].sort(() => Math.random() - 0.5)
-
-// first run, then an optional single replay of the missed questions
-export default function Quiz(props) {
-  const [redo, setRedo] = useState(null)
-  return <QuizRun key={redo ? 'redo' : 'first'} {...props} redo={redo} onRedo={setRedo} />
-}
-
-function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, onRedo }) {
+export default function Quiz({ exam, onDone, onQuit, kidId, kidName, isTrial = false }) {
   const lang = useLang()
 
   const questions = useMemo(
-    () => redo || (exam.questions || []).map(cleanQuestion),
-    [exam.questions, redo]
+    () => (exam.questions || []).map(cleanQuestion),
+    [exam.questions]
   )
   const topic = exam.topic || 'Quiz'
 
@@ -395,9 +391,14 @@ function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, 
   const [revealed,           setRevealed]          = useState(false)
   const [answers,            setAnswers]           = useState([])
   const [showQuit,           setShowQuit]          = useState(false)
-  const [showResults,        setShowResults]       = useState(false)
-  const [showStreak,         setShowStreak]        = useState(false)
-  const [streakCount,        setStreakCount]       = useState(0)
+  const [showResults,        setShowResults]       = useState(false)   // trial only
+  // end of quiz: 'quiz' -> 'intro' (only with mistakes) -> 'review' -> 'reward'
+  const [phase,              setPhase]             = useState('quiz')
+  const [reward,             setReward]            = useState({ coins: 0, streak: 0 })
+  const [mistakes,           setMistakes]          = useState([])      // [{ q, answer }]
+  const [cards,              setCards]             = useState([])      // [{ q, answer, explanation }]
+  const [cardIdx,            setCardIdx]           = useState(0)
+  const [explainReady,       setExplainReady]      = useState(false)
   // the kid-keyboard answer state { text, cur } — used for fill_blank and short_answer
   const [answerState,        setAnswerState]       = useState(EMPTY_ANSWER)
   // choice_reason: the "why" text
@@ -406,12 +407,13 @@ function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, 
   const [selectedPhrases,    setSelectedPhrases]   = useState([])
   const [saving,             setSaving]            = useState(false)
   const [coinSaveError,      setCoinSaveError]     = useState(false)
-  const [coinsEarned,        setCoinsEarned]       = useState(0)
-  const [showChoices,        setShowChoices]       = useState(false)
   const [consecutiveCorrect, setConsecutiveCorrect]= useState(0)
   const [fireKey,            setFireKey]           = useState(0)
 
   const questionStartRef = useRef(Date.now())
+  // explanations asked in the background on each mistake: { [questionId]: text } and the calls still running
+  const explanationsRef = useRef({})
+  const pendingRef = useRef([])
 
   useEffect(() => {
     questionStartRef.current = Date.now()
@@ -420,6 +422,22 @@ function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, 
     setReasonDisplay('')
     setSelectedPhrases([])
   }, [idx])
+
+  // intro screen: wait for explanations still being written (6 seconds at most).
+  // If none arrived at all, skip the review and go straight to the reward.
+  useEffect(() => {
+    if (phase !== 'intro') return
+    let alive = true
+    const done = Promise.all(pendingRef.current)
+    const cap = new Promise((resolve) => setTimeout(resolve, EXPLAIN_WAIT_MS))
+    Promise.race([done, cap]).then(() => {
+      if (!alive) return
+      const any = mistakes.some((m) => explanationsRef.current[m.q.id])
+      if (any) setExplainReady(true)
+      else setPhase('reward')
+    })
+    return () => { alive = false }
+  }, [phase])
 
   const q             = questions[idx]
   const total         = questions.length
@@ -451,30 +469,42 @@ function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, 
     })
   }
 
+  // Coins and streak are saved right after the last answer (so quitting during the review loses nothing);
+  // the screens that show them come after the review.
+  async function finishQuiz(finalAnswers) {
+    setSaving(true); setCoinSaveError(false)
+    try {
+      const results = questions.map((qq, i) => ({ q: qq, answer: finalAnswers[i], ok: isAnswerCorrect(qq, finalAnswers[i]) }))
+      const missed = results.filter((r) => !r.ok)
+      const { coinsAwarded } = await completeQuiz(exam.id, kidId, {
+        correct: results.length - missed.length, total, wrongIds: missed.map((r) => r.q.id),
+      })
+      const { streakCount: sc } = await updateStreak(kidId)
+      setReward({ coins: coinsAwarded, streak: sc })
+      setMistakes(missed.map((r) => ({ q: r.q, answer: r.answer })))
+      setExplainReady(false)
+      setPhase(missed.length ? 'intro' : 'reward')
+    } catch (e) { console.error(e); setCoinSaveError(true) }
+    setSaving(false)
+  }
+
+  // "Explique-moi !": one card per mistake that got an explanation
+  function startReview() {
+    const list = mistakes
+      .filter((m) => explanationsRef.current[m.q.id])
+      .map((m) => ({ ...m, explanation: explanationsRef.current[m.q.id] }))
+    if (!list.length) { setPhase('reward'); return }
+    setCards(list); setCardIdx(0); setPhase('review')
+  }
+
   async function handleContinue() {
     const answer     = currentAnswer()
     const newAnswers = [...answers, answer]
     setAnswers(newAnswers)
 
     if (idx === total - 1) {
-      // a redo earns nothing and changes nothing
-      if (isTrial || redo) { setShowResults(true); return }
-      setSaving(true); setCoinSaveError(false)
-      try {
-        const correctCount = questions.filter((q, i) => {
-          const a = i === idx ? answer : answers[i]
-          return isAnswerCorrect(q, a)
-        }).length
-        const wrongIds = questions
-          .map((q, i) => ({ q, a: i === idx ? answer : answers[i] }))
-          .filter(({ q, a }) => !isAnswerCorrect(q, a))
-          .map(({ q }) => q.id)
-        const { coinsAwarded } = await completeQuiz(exam.id, kidId, { correct: correctCount, total, wrongIds })
-        setCoinsEarned(coinsAwarded)
-        const { streakCount: sc, isNewDay } = await updateStreak(kidId)
-        if (isNewDay) { setStreakCount(sc); setShowStreak(true) } else { setShowResults(true) }
-      } catch (e) { console.error(e); setCoinSaveError(true); setSaving(false) }
-      setSaving(false)
+      if (isTrial) { setShowResults(true); return }
+      await finishQuiz(newAnswers)
       return
     }
     setIdx(i => i + 1); setSelected(null); setRevealed(false)
@@ -502,7 +532,16 @@ function QuizRun({ exam, onDone, onQuit, kidId, kidName, isTrial = false, redo, 
       })
     } else { setConsecutiveCorrect(0) }
 
-    if (!isTrial && !redo && kidId) {
+    // a mistake: ask for a short explanation in the background; the child sees it after the quiz
+    if (!correct && !isTrial && kidId && EXPLAINABLE.has(q.type)) {
+      const questionId = q.id
+      pendingRef.current.push(
+        requestExplanation({ examId: exam.id, questionId, givenAnswer: typeof answer === 'string' ? answer : String(answer ?? '') })
+          .then((text) => { if (text) explanationsRef.current[questionId] = text })
+      )
+    }
+
+    if (!isTrial && kidId) {
       const timeSeconds = Math.round((Date.now() - questionStartRef.current) / 1000)
       // keep the logged answer a plain string for choice_reason
       const givenAnswer = q.type === 'choice_reason' ? `${answer.choice} — ${answer.reason}` : answer
