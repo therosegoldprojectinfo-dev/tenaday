@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Juste prends une photo !</title>
+<title>Snap et Révise</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -128,15 +128,17 @@
   .word { display: inline-block; white-space: nowrap; }
   .ch {
     display: inline-block;
-    animation: wave 2.2s ease-in-out infinite;
-    animation-delay: calc(var(--i) * 0.09s);
+  }
+  .ch.wave {
+    animation: wave 1.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.14s);   /* each letter starts a bit after the previous one */
   }
   @keyframes wave {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-0.16em); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ch { animation: none; }
+    .ch, .ch.wave { animation: none; }
   }
 
   .sub {
@@ -252,7 +254,7 @@
   <svg class="sparkle s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
 
   <div class="hero-content">
-    <h1 id="title" aria-label="Juste prends une photo !">Juste prends une photo !</h1>
+    <h1 id="title" aria-label="Snap et Révise">Snap et Révise</h1>
     <p class="sub">Des quiz IA qui rendent les révisions faciles</p>
     <a class="cta" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zM12 8.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 10.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>Commencer !</a>
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
@@ -287,10 +289,13 @@
     const w = document.createElement('span');
     w.className = 'word';
     w.setAttribute('aria-hidden', 'true');
+    const isWave = word.toLowerCase() === 'snap';   // only this word waves
+    let li = 0;
     for (const ch of word) {
       const s = document.createElement('span');
-      s.className = 'ch';
-      s.style.setProperty('--i', idx++);
+      s.className = isWave ? 'ch wave' : 'ch';
+      s.style.setProperty('--i', li++);
+      idx++;
       s.textContent = ch;
       w.appendChild(s);
     }
@@ -369,9 +374,10 @@
 
           // Optional pixelated glow: blocks blend toward white near its center
           if (cfg.glow) {
-            const gx = ((c + 0.5) / cols - 0.5) / cfg.glow.w;
-            const gy = ((r + 0.5) / rows - cfg.glow.y) / cfg.glow.h;
-            const g = fade(clamp01(1 - Math.sqrt(gx * gx + gy * gy))) * cfg.glow.strength;
+            const gx = (c + 0.5) * cfg.cell - canvas.width / 2;
+            const gy = (r + 0.5) * cfg.cell - cfg.glow.y * canvas.height;
+            const radius = cfg.glow.r * Math.min(canvas.width, canvas.height);
+            const g = fade(clamp01(1 - Math.sqrt(gx * gx + gy * gy) / radius)) * cfg.glow.strength;
             R = lerp(R, 255, g); G = lerp(G, 255, g); B = lerp(B, 255, g);
           }
 
@@ -409,14 +415,15 @@
       speed: 0.00012,         // animation speed (lower = calmer)
       noiseScale: 0.22,       // how large the soft waves are
       variation: 0.22,        // how much the noise shifts each block
-      stops: [                // top to bottom
-        [240, 232, 255],      // top edge: almost white purple
-        [242, 235, 255],
-        [240, 232, 255],      // middle
-        [212, 194, 255],
+      stops: [                // top to bottom: same deeper purple at both ends
+        [196, 174, 255],      // top edge: light purple (same as the bottom)
+        [214, 196, 255],
+        [230, 217, 255],      // middle
+        [214, 196, 255],
         [196, 174, 255]       // bottom edge: light purple
       ],
-      glow: { y: 0.62, w: 0.62, h: 0.38, strength: 0.9 },
+      // Real circle: y = vertical center, r = radius (fraction of the smaller side)
+      glow: { y: 0.62, r: 0.7, strength: 0.9 },
       amount: () => 1,
       live: (cx, cy) => {     // 0 at the edges, 1 in the middle
         const MIDDLE = 0.75;  // size of the animated zone
