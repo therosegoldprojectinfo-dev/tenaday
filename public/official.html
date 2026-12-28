@@ -6,11 +6,11 @@
 <title>Juste prends une photo !</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #1b2438;
-    --sub: #4b5a78;
+    --ink: #000000;
+    --sub: #000000;
     --btn: #1e293b;
     --btn-text: #ffffff;
     --header-h: 88px;
@@ -21,7 +21,7 @@
   html, body {
     background: #ffffff;
     color: var(--ink);
-    font-family: "Outfit", system-ui, sans-serif;
+    font-family: "Chakra Petch", system-ui, sans-serif;
   }
 
   /* Top bar: transparent over the gradient, turns white once you scroll */
@@ -63,7 +63,7 @@
     border-radius: 999px;
     background: var(--btn);
     color: var(--btn-text);
-    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-family: "Chakra Petch", system-ui, sans-serif;
     font-weight: 700;
     font-size: 1.15rem;
     text-decoration: none;
@@ -114,8 +114,9 @@
   }
 
   h1 {
-    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
-    font-weight: 800;
+    font-family: "Chakra Petch", system-ui, sans-serif;
+    font-weight: 700;
+    -webkit-text-stroke: 0.035em currentColor;   /* extra boldness on top of weight 700 */
     font-size: clamp(3.4rem, 13vw, 6.2rem);
     line-height: 1;
     letter-spacing: 0;
@@ -156,7 +157,7 @@
     border-radius: 999px;
     background: var(--btn);
     color: var(--btn-text);
-    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-family: "Chakra Petch", system-ui, sans-serif;
     font-weight: 700;
     font-size: 1.5rem;
     line-height: 1.2;
@@ -165,7 +166,7 @@
     transition: transform 0.15s ease, box-shadow 0.15s ease;
     box-shadow: 0 10px 24px rgba(27, 36, 56, 0.25);
   }
-  .cta .emoji { font-size: 1.7rem; line-height: 1; }
+  .cta svg { width: 28px; height: 28px; fill: currentColor; display: block; }
   .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(27, 36, 56, 0.3); }
   .cta:active { transform: translateY(0); }
   .cta:focus-visible { outline: 3px solid #1b2438; outline-offset: 4px; }
@@ -198,10 +199,10 @@
   }
 
   .footer-title {
-    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-family: "Chakra Petch", system-ui, sans-serif;
     font-weight: 700;
     font-size: 0.95rem;
-    color: #8a7bb8;
+    color: #000000;
     margin-bottom: 18px;
   }
 
@@ -213,7 +214,7 @@
   }
 
   .footer-links a {
-    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-family: "Chakra Petch", system-ui, sans-serif;
     font-weight: 500;
     font-size: 1.2rem;
     color: var(--ink);
@@ -253,7 +254,7 @@
   <div class="hero-content">
     <h1 id="title" aria-label="Juste prends une photo !">Juste prends une photo !</h1>
     <p class="sub">Des quiz IA qui rendent les révisions faciles</p>
-    <a class="cta" href="#"><span class="emoji" aria-hidden="true">📸</span>Commencer !</a>
+    <a class="cta" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zM12 8.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 10.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>Commencer !</a>
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
   </div>
 </section>
