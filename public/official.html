@@ -6,13 +6,14 @@
 <title>Juste prends une photo !</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #1e1b3a;
-    --btn: #1e1b3a;
+    --ink: #1b2438;
+    --sub: #4b5a78;
+    --btn: #1e293b;
     --btn-text: #ffffff;
-    --header-h: 72px;
+    --header-h: 76px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,13 +24,20 @@
     font-family: "Outfit", system-ui, sans-serif;
   }
 
-  /* Sticky white top bar */
+  /* Top bar: transparent over the gradient, turns white once you scroll */
   header {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 20;
-    background: #ffffff;
     padding: env(safe-area-inset-top, 0px) 20px 0;
+    background: transparent;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  header.scrolled {
+    background: #ffffff;
+    box-shadow: 0 1px 0 rgba(30, 41, 59, 0.08);
   }
 
   .header-inner {
@@ -38,6 +46,7 @@
     margin: 0 auto;
     display: flex;
     align-items: center;
+    justify-content: space-between;
   }
 
   .header-inner img {
@@ -46,11 +55,30 @@
     display: block;
   }
 
-  /* Hero: the gradient background lives only inside this block and scrolls with the page */
+  .dl {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 26px;
+    border-radius: 999px;
+    background: var(--btn);
+    color: var(--btn-text);
+    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-decoration: none;
+    line-height: 1;
+    transition: transform 0.15s ease;
+  }
+  .dl:hover { transform: translateY(-1px); }
+  .dl:focus-visible { outline: 3px solid #1b2438; outline-offset: 3px; }
+  .dl svg { width: 18px; height: 18px; fill: currentColor; display: block; }
+
+  /* Hero: gradient lives only inside this block and scrolls with the page */
   .hero {
     position: relative;
     overflow: hidden;
-    background: #ece4ff;
+    background: #a3e635;
   }
 
   #bg {
@@ -68,19 +96,30 @@
     z-index: 1;
     pointer-events: none;
     background: radial-gradient(
-      ellipse 70% 50% at 50% 68%,
+      ellipse 70% 50% at 50% 62%,
       rgba(255, 255, 255, 0.95) 0%,
       rgba(255, 255, 255, 0.55) 40%,
       rgba(255, 255, 255, 0) 75%
     );
   }
 
+  .sparkle {
+    position: absolute;
+    z-index: 2;
+    fill: #ffffff;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 6px rgba(27, 36, 56, 0.12));
+  }
+  .sparkle.s1 { width: 44px; height: 44px; left: 4%;  top: 150px; }
+  .sparkle.s2 { width: 34px; height: 34px; right: 4%; top: 176px; }
+  .sparkle.s3 { width: 34px; height: 34px; right: 14%; top: 330px; }
+
   .hero-content {
     position: relative;
-    z-index: 2;
+    z-index: 3;
     max-width: 640px;
     margin: 0 auto;
-    padding: clamp(40px, 8vh, 80px) 20px 56px;
+    padding: calc(var(--header-h) + clamp(50px, 9vh, 90px)) 20px 56px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -97,11 +136,19 @@
     text-wrap: balance;
   }
 
+  .sub {
+    margin-top: 18px;
+    font-size: clamp(1rem, 3.6vw, 1.3rem);
+    font-weight: 500;
+    color: var(--sub);
+  }
+
   .cta {
     margin-top: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 14px;
     padding: 18px 44px;
     border: 0;
     border-radius: 999px;
@@ -110,34 +157,43 @@
     font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
     font-weight: 700;
     font-size: 1.5rem;
+    line-height: 1.2;
     cursor: pointer;
     text-decoration: none;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
-    box-shadow: 0 10px 24px rgba(30, 27, 58, 0.25);
+    box-shadow: 0 10px 24px rgba(27, 36, 56, 0.25);
   }
-  .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(30, 27, 58, 0.3); }
+  .cta .emoji { font-size: 1.7rem; line-height: 1; }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(27, 36, 56, 0.3); }
   .cta:active { transform: translateY(0); }
-  .cta:focus-visible { outline: 3px solid #7c5cff; outline-offset: 4px; }
+  .cta:focus-visible { outline: 3px solid #1b2438; outline-offset: 4px; }
 
   .hero-img {
     margin-top: 44px;
     width: min(250px, 62vw);
     height: auto;
     display: block;
-    filter: drop-shadow(0 24px 40px rgba(60, 40, 120, 0.25));
+    filter: drop-shadow(0 24px 40px rgba(27, 36, 56, 0.25));
   }
 
   @media (min-width: 800px) {
     .header-inner img { height: 52px; }
     .hero-img { width: 290px; }
+    .sparkle.s1 { left: 14%; }
+    .sparkle.s2 { right: 14%; }
+    .sparkle.s3 { right: 28%; }
   }
 </style>
 </head>
 <body>
 
-<header>
+<header id="top">
   <div class="header-inner">
     <img src="nav-logo.png" alt="Logo">
+    <a class="dl" href="#">
+      <svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+      Télécharger
+    </a>
   </div>
 </header>
 
@@ -145,15 +201,26 @@
   <canvas id="bg" aria-hidden="true"></canvas>
   <div class="glow" aria-hidden="true"></div>
 
+  <svg class="sparkle s1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
+  <svg class="sparkle s2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
+  <svg class="sparkle s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
+
   <div class="hero-content">
     <h1>Juste prends une photo !</h1>
-    <a class="cta" href="#">Commencer !</a>
+    <p class="sub">Des quiz IA qui rendent les révisions faciles</p>
+    <a class="cta" href="#"><span class="emoji" aria-hidden="true">📸</span>Commencer !</a>
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
   </div>
 </section>
 
 <script>
 (function () {
+  // Header turns white once the page is scrolled
+  const header = document.getElementById('top');
+  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
   const hero = document.getElementById('hero');
   const canvas = document.getElementById('bg');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -166,11 +233,13 @@
   const NOISE_SCALE = 0.22;   // how large the soft waves are
   const VARIATION = 0.22;     // how much the noise shifts each cell
 
-  // Gradient stops from top to bottom (very light purple family)
+  // Gradient stops from top to bottom: teal edges, lime middle
   const STOPS = [
-    [186, 160, 255],  // top edge: soft violet
-    [241, 234, 255],  // middle: very light purple
-    [186, 160, 255]   // bottom edge: soft violet
+    [45, 212, 191],   // top: teal
+    [130, 232, 150],  // light green
+    [176, 236, 76],   // middle: lime
+    [130, 232, 150],  // light green
+    [45, 212, 191]    // bottom: teal
   ];
   // --------------------------------
 
@@ -226,10 +295,10 @@
         const n = lerp(noise(nx, ny, 0), noise(nx, ny, time * SPEED * 60), live);
 
         const shift = (n - 0.5) * 2 * VARIATION;   // -VARIATION .. +VARIATION
-        // positive shift lightens toward white, negative deepens the violet
+        // positive shift lightens toward white, negative deepens the color
         const R = shift > 0 ? lerp(base[0], 255, shift) : base[0] * (1 + shift * 0.35);
-        const G = shift > 0 ? lerp(base[1], 255, shift) : base[1] * (1 + shift * 0.45);
-        const B = shift > 0 ? lerp(base[2], 255, shift) : base[2] * (1 + shift * 0.15);
+        const G = shift > 0 ? lerp(base[1], 255, shift) : base[1] * (1 + shift * 0.25);
+        const B = shift > 0 ? lerp(base[2], 255, shift) : base[2] * (1 + shift * 0.35);
         ctx.fillStyle = 'rgb(' + (R | 0) + ',' + (G | 0) + ',' + (B | 0) + ')';
         ctx.fillRect(c * CELL, r * CELL, CELL + 1, CELL + 1);
       }
