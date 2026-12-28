@@ -81,7 +81,7 @@
     background: #e2d6ff;
   }
 
-  #bg {
+  .pixels {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -178,6 +178,50 @@
     filter: drop-shadow(0 24px 40px rgba(27, 36, 56, 0.25));
   }
 
+  /* Footer: starts pure white, fades into animated light purple pixels */
+  footer {
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    min-height: 560px;
+    display: flex;
+    align-items: flex-end;   /* text sits at the bottom of the footer */
+  }
+
+  .footer-inner {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 120px 24px 64px;
+  }
+
+  .footer-title {
+    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #8a7bb8;
+    margin-bottom: 18px;
+  }
+
+  .footer-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .footer-links a {
+    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 1.2rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .footer-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .footer-links a:focus-visible { outline: 3px solid #7c5cff; outline-offset: 4px; border-radius: 4px; }
+
   @media (min-width: 800px) {
     .header-inner img { height: 76px; }
     .hero-img { width: 290px; }
@@ -200,7 +244,7 @@
 </header>
 
 <section class="hero" id="hero">
-  <canvas id="bg" aria-hidden="true"></canvas>
+  <canvas class="pixels" id="bg" aria-hidden="true"></canvas>
 
   <svg class="sparkle s1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
   <svg class="sparkle s2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
@@ -213,6 +257,17 @@
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
   </div>
 </section>
+
+<footer id="footer">
+  <canvas class="pixels" id="footer-bg" aria-hidden="true"></canvas>
+  <div class="footer-inner">
+    <p class="footer-title">Ressources</p>
+    <ul class="footer-links">
+      <li><a href="#">Politique de confidentialité</a></li>
+      <li><a href="#">Conditions d'utilisation</a></li>
+    </ul>
+  </div>
+</footer>
 
 <script>
 (function () {
@@ -242,33 +297,7 @@
     if (wi < words.length - 1) { title.appendChild(document.createTextNode(' ')); idx++; }
   });
 
-  const hero = document.getElementById('hero');
-  const canvas = document.getElementById('bg');
-  const ctx = canvas.getContext('2d', { alpha: false });
-
-  // ---- Settings you can tweak ----
-  const CELL = 44;            // size of each "pixel" block
-  const SPEED = 0.00012;      // animation speed (lower = calmer)
-  const MIDDLE = 0.75;        // size of the animated zone (0.3 = small, 1 = almost everything)
-  const FPS = 30;             // frame cap
-  const NOISE_SCALE = 0.22;   // how large the soft waves are
-  const VARIATION = 0.22;     // how much the noise shifts each cell
-  const GLOW_Y = 0.62;        // vertical center of the glow (0 = top, 1 = bottom)
-  const GLOW_W = 0.62;        // glow width (fraction of the page width)
-  const GLOW_H = 0.38;        // glow height (fraction of the hero height)
-  const GLOW_STRENGTH = 0.9;  // 0 = no glow, 1 = pure white in the center
-
-  // Gradient stops from top to bottom: light purple, a bit deeper on the edges
-  const STOPS = [
-    [240, 232, 255],  // top edge: almost white purple
-    [242, 235, 255],
-    [240, 232, 255],  // middle: lighter purple
-    [212, 194, 255],
-    [196, 174, 255]   // bottom edge: light purple
-  ];
-  // --------------------------------
-
-  // Smooth value noise (3D: x, y, time)
+  // ---------- Pixel background engine ----------
   function hash(x, y, z) {
     let h = x * 374761393 + y * 668265263 + z * 2147483647;
     h = (h ^ (h >> 13)) * 1274126177;
@@ -277,7 +306,9 @@
   }
   const fade = t => t * t * (3 - 2 * t);
   const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp01 = t => Math.max(0, Math.min(1, t));
 
+  // Smooth value noise (3D: x, y, time)
   function noise(x, y, z) {
     const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
     const xf = fade(x - xi), yf = fade(y - yi), zf = fade(z - zi);
@@ -289,54 +320,132 @@
     return lerp(lerp(x00, x10, yf), lerp(x01, x11, yf), zf);
   }
 
-  function gradient(t) {
-    const seg = (STOPS.length - 1) * t;
-    const i = Math.min(Math.floor(seg), STOPS.length - 2);
-    const f = seg - i;
-    const a = STOPS[i], b = STOPS[i + 1];
-    return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
-  }
+  function createPixelBg(container, canvas, cfg) {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let cols = 0, rows = 0, lastTime = 0, visible = true;
 
-  let cols = 0, rows = 0;
-  let lastTime = 0;
+    function gradient(t) {
+      const stops = cfg.stops;
+      const seg = (stops.length - 1) * t;
+      const i = Math.min(Math.floor(seg), stops.length - 2);
+      const f = seg - i;
+      const a = stops[i], b = stops[i + 1];
+      return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
+    }
 
-  function resize() {
-    const w = canvas.width = hero.clientWidth;
-    const h = canvas.height = hero.clientHeight;
-    cols = Math.ceil(w / CELL);
-    rows = Math.ceil(h / CELL);
-  }
+    function resize() {
+      const w = canvas.width = container.clientWidth;
+      const h = canvas.height = container.clientHeight;
+      cols = Math.ceil(w / cfg.cell);
+      rows = Math.ceil(h / cfg.cell);
+    }
 
-  function draw(time) {
-    for (let r = 0; r < rows; r++) {
-      const base = gradient(r / Math.max(rows - 1, 1));
-      for (let c = 0; c < cols; c++) {
-        const nx = c * NOISE_SCALE * 3, ny = r * NOISE_SCALE * 3;
-        // 0 at the edges, 1 in the middle: only the middle moves
-        const dx = (c / Math.max(cols - 1, 1) - 0.5) * 2;
-        const dy = (r / Math.max(rows - 1, 1) - 0.5) * 2;
-        const dist = Math.sqrt(dx * dx * 0.5 + dy * dy);
-        const live = fade(Math.max(0, Math.min(1, 1 - dist / MIDDLE)));
-        const n = lerp(noise(nx, ny, 0), noise(nx, ny, time * SPEED * 60), live);
+    function draw(time) {
+      lastTime = time;
+      for (let r = 0; r < rows; r++) {
+        // Optional band mode: everything is white except the last few rows
+        if (cfg.bottomRows && r < rows - cfg.bottomRows) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, r * cfg.cell, canvas.width, cfg.cell + 1);
+          continue;
+        }
+        const cy = cfg.bottomRows
+          ? (r - (rows - cfg.bottomRows)) / Math.max(cfg.bottomRows - 1, 1)
+          : r / Math.max(rows - 1, 1);
+        const base = gradient(cy);
+        for (let c = 0; c < cols; c++) {
+          const cx = c / Math.max(cols - 1, 1);
+          const nx = c * cfg.noiseScale * 3, ny = r * cfg.noiseScale * 3;
 
-        const shift = (n - 0.5) * 2 * VARIATION;   // -VARIATION .. +VARIATION
-        // positive shift lightens toward white, negative deepens the color
-        const R = shift > 0 ? lerp(base[0], 255, shift) : base[0] * (1 + shift * 0.35);
-        const G = shift > 0 ? lerp(base[1], 255, shift) : base[1] * (1 + shift * 0.25);
-        const B = shift > 0 ? lerp(base[2], 255, shift) : base[2] * (1 + shift * 0.35);
+          const live = cfg.live(cx, cy);
+          const n = lerp(noise(nx, ny, 0), noise(nx, ny, time * cfg.speed * 60), live);
+          const shift = (n - 0.5) * 2 * cfg.variation * cfg.amount(cy);
 
-        // Pixelated glow: each cell blends toward white based on its distance
-        // from the glow center, so the glow is made of the blocks themselves
-        const gx = ((c + 0.5) / cols - 0.5) / GLOW_W;
-        const gy = ((r + 0.5) / rows - GLOW_Y) / GLOW_H;
-        const gd = Math.sqrt(gx * gx + gy * gy);
-        const g = fade(Math.max(0, Math.min(1, 1 - gd))) * GLOW_STRENGTH;
+          // positive shift lightens toward white, negative deepens the color
+          let R = shift > 0 ? lerp(base[0], 255, shift) : base[0] * (1 + shift * 0.35);
+          let G = shift > 0 ? lerp(base[1], 255, shift) : base[1] * (1 + shift * 0.25);
+          let B = shift > 0 ? lerp(base[2], 255, shift) : base[2] * (1 + shift * 0.35);
 
-        ctx.fillStyle = 'rgb(' + (lerp(R, 255, g) | 0) + ',' + (lerp(G, 255, g) | 0) + ',' + (lerp(B, 255, g) | 0) + ')';
-        ctx.fillRect(c * CELL, r * CELL, CELL + 1, CELL + 1);
+          // Optional pixelated glow: blocks blend toward white near its center
+          if (cfg.glow) {
+            const gx = ((c + 0.5) / cols - 0.5) / cfg.glow.w;
+            const gy = ((r + 0.5) / rows - cfg.glow.y) / cfg.glow.h;
+            const g = fade(clamp01(1 - Math.sqrt(gx * gx + gy * gy))) * cfg.glow.strength;
+            R = lerp(R, 255, g); G = lerp(G, 255, g); B = lerp(B, 255, g);
+          }
+
+          ctx.fillStyle = 'rgb(' + (R | 0) + ',' + (G | 0) + ',' + (B | 0) + ')';
+          ctx.fillRect(c * cfg.cell, r * cfg.cell, cfg.cell + 1, cfg.cell + 1);
+        }
       }
     }
+
+    resize();
+
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => { resize(); draw(lastTime); }).observe(container);
+    } else {
+      window.addEventListener('resize', () => { resize(); draw(lastTime); });
+    }
+
+    // Skip drawing while the block is off screen
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }).observe(container);
+    }
+
+    return { draw, isVisible: () => visible };
   }
+
+  // ---- Settings you can tweak ----
+  const FPS = 30;   // frame cap
+
+  // Hero: light purple, only the middle moves, pixelated glow behind the phone
+  const hero = createPixelBg(
+    document.getElementById('hero'),
+    document.getElementById('bg'),
+    {
+      cell: 44,               // size of each "pixel" block
+      speed: 0.00012,         // animation speed (lower = calmer)
+      noiseScale: 0.22,       // how large the soft waves are
+      variation: 0.22,        // how much the noise shifts each block
+      stops: [                // top to bottom
+        [240, 232, 255],      // top edge: almost white purple
+        [242, 235, 255],
+        [240, 232, 255],      // middle
+        [212, 194, 255],
+        [196, 174, 255]       // bottom edge: light purple
+      ],
+      glow: { y: 0.62, w: 0.62, h: 0.38, strength: 0.9 },
+      amount: () => 1,
+      live: (cx, cy) => {     // 0 at the edges, 1 in the middle
+        const MIDDLE = 0.75;  // size of the animated zone
+        const dx = (cx - 0.5) * 2, dy = (cy - 0.5) * 2;
+        const dist = Math.sqrt(dx * dx * 0.5 + dy * dy);
+        return fade(clamp01(1 - dist / MIDDLE));
+      }
+    }
+  );
+
+  // Footer: static, starts pure white at the top, only a very faint tint toward the bottom
+  const footer = createPixelBg(
+    document.getElementById('footer'),
+    document.getElementById('footer-bg'),
+    {
+      cell: 44,
+      speed: 0,
+      noiseScale: 0.22,
+      variation: 0.07,        // very subtle block-to-block difference
+      stops: [
+        [255, 255, 255],      // top: full white
+        [252, 250, 255],
+        [246, 241, 255]       // bottom: barely tinted
+      ],
+      glow: null,
+      live: () => 0,          // not animated
+      amount: cy => fade(clamp01(cy * 1.5))   // top stays pure white
+    }
+  );
+  // --------------------------------
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = 0;
@@ -346,21 +455,13 @@
     requestAnimationFrame(loop);
     if (now - last < interval) return;
     last = now;
-    lastTime = now;
-    draw(now);
+    if (hero.isVisible()) hero.draw(now);
   }
 
-  resize();
-
-  // Keep the canvas matched to the hero's size (image load, window resize)
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(() => { resize(); draw(lastTime); }).observe(hero);
-  } else {
-    window.addEventListener('resize', () => { resize(); draw(lastTime); });
-  }
+  footer.draw(0);   // static, drawn once (and again on resize)
 
   if (reduced) {
-    draw(0);
+    hero.draw(0);
   } else {
     requestAnimationFrame(loop);
   }
