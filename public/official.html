@@ -12,20 +12,49 @@
     --ink: #1e1b3a;
     --btn: #1e1b3a;
     --btn-text: #ffffff;
+    --header-h: 72px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   html, body {
-    min-height: 100%;
-    background: #ece4ff;
+    background: #ffffff;
     color: var(--ink);
     font-family: "Outfit", system-ui, sans-serif;
   }
 
-  /* Animated pixel background */
+  /* Sticky white top bar */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #ffffff;
+    padding: env(safe-area-inset-top, 0px) 20px 0;
+  }
+
+  .header-inner {
+    height: var(--header-h);
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+  }
+
+  .header-inner img {
+    height: 44px;
+    width: auto;
+    display: block;
+  }
+
+  /* Hero: the gradient background lives only inside this block and scrolls with the page */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: #ece4ff;
+  }
+
   #bg {
-    position: fixed;
+    position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -33,53 +62,29 @@
     display: block;
   }
 
-  /* White glow behind the content */
   .glow {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
     background: radial-gradient(
-      ellipse 70% 55% at 50% 62%,
+      ellipse 70% 50% at 50% 68%,
       rgba(255, 255, 255, 0.95) 0%,
       rgba(255, 255, 255, 0.55) 40%,
       rgba(255, 255, 255, 0) 75%
     );
   }
 
-  .page {
+  .hero-content {
     position: relative;
     z-index: 2;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 0;
-    overflow: hidden;
-  }
-
-  header {
-    width: 100%;
-    max-width: 1100px;
-    display: flex;
-    align-items: center;
-  }
-
-  header img {
-    height: 44px;
-    width: auto;
-    display: block;
-  }
-
-  main {
-    flex: 1;
-    width: 100%;
     max-width: 640px;
+    margin: 0 auto;
+    padding: clamp(40px, 8vh, 80px) 20px 56px;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding-top: clamp(36px, 8vh, 80px);
   }
 
   h1 {
@@ -116,37 +121,40 @@
 
   .hero-img {
     margin-top: 44px;
-    width: min(340px, 78vw);
+    width: min(250px, 62vw);
     height: auto;
     display: block;
     filter: drop-shadow(0 24px 40px rgba(60, 40, 120, 0.25));
   }
 
   @media (min-width: 800px) {
-    header img { height: 52px; }
-    .hero-img { width: 380px; }
+    .header-inner img { height: 52px; }
+    .hero-img { width: 290px; }
   }
 </style>
 </head>
 <body>
 
-<canvas id="bg" aria-hidden="true"></canvas>
-<div class="glow" aria-hidden="true"></div>
-
-<div class="page">
-  <header>
+<header>
+  <div class="header-inner">
     <img src="nav-logo.png" alt="Logo">
-  </header>
+  </div>
+</header>
 
-  <main>
+<section class="hero" id="hero">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <div class="glow" aria-hidden="true"></div>
+
+  <div class="hero-content">
     <h1>Juste prends une photo !</h1>
     <a class="cta" href="#">Commencer !</a>
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
-  </main>
-</div>
+  </div>
+</section>
 
 <script>
 (function () {
+  const hero = document.getElementById('hero');
   const canvas = document.getElementById('bg');
   const ctx = canvas.getContext('2d', { alpha: false });
 
@@ -195,11 +203,12 @@
     return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
   }
 
-  let cols = 0, rows = 0, w = 0, h = 0;
+  let cols = 0, rows = 0;
+  let lastTime = 0;
 
   function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
+    const w = canvas.width = hero.clientWidth;
+    const h = canvas.height = hero.clientHeight;
     cols = Math.ceil(w / CELL);
     rows = Math.ceil(h / CELL);
   }
@@ -215,6 +224,7 @@
         const dist = Math.sqrt(dx * dx * 0.5 + dy * dy);
         const live = fade(Math.max(0, Math.min(1, 1 - dist / MIDDLE)));
         const n = lerp(noise(nx, ny, 0), noise(nx, ny, time * SPEED * 60), live);
+
         const shift = (n - 0.5) * 2 * VARIATION;   // -VARIATION .. +VARIATION
         // positive shift lightens toward white, negative deepens the violet
         const R = shift > 0 ? lerp(base[0], 255, shift) : base[0] * (1 + shift * 0.35);
@@ -234,11 +244,18 @@
     requestAnimationFrame(loop);
     if (now - last < interval) return;
     last = now;
+    lastTime = now;
     draw(now);
   }
 
   resize();
-  window.addEventListener('resize', () => { resize(); draw(performance.now()); });
+
+  // Keep the canvas matched to the hero's size (image load, window resize)
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => { resize(); draw(lastTime); }).observe(hero);
+  } else {
+    window.addEventListener('resize', () => { resize(); draw(lastTime); });
+  }
 
   if (reduced) {
     draw(0);
