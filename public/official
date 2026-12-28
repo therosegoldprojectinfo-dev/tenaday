@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Juste prends une photo !</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1e1b3a;
+    --btn: #1e1b3a;
+    --btn-text: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background: #ece4ff;
+    color: var(--ink);
+    font-family: "Outfit", system-ui, sans-serif;
+  }
+
+  /* Animated pixel background */
+  #bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    display: block;
+  }
+
+  /* White glow behind the content */
+  .glow {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 70% 55% at 50% 62%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.55) 40%,
+      rgba(255, 255, 255, 0) 75%
+    );
+  }
+
+  .page {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 0;
+    overflow: hidden;
+  }
+
+  header {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    align-items: center;
+  }
+
+  header img {
+    height: 44px;
+    width: auto;
+    display: block;
+  }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-top: clamp(36px, 8vh, 80px);
+  }
+
+  h1 {
+    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: clamp(2.8rem, 10vw, 5rem);
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  .cta {
+    margin-top: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 44px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--btn);
+    color: var(--btn-text);
+    font-family: "Baloo 2", "Outfit", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 10px 24px rgba(30, 27, 58, 0.25);
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(30, 27, 58, 0.3); }
+  .cta:active { transform: translateY(0); }
+  .cta:focus-visible { outline: 3px solid #7c5cff; outline-offset: 4px; }
+
+  .hero-img {
+    margin-top: 44px;
+    width: min(340px, 78vw);
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 24px 40px rgba(60, 40, 120, 0.25));
+  }
+
+  @media (min-width: 800px) {
+    header img { height: 52px; }
+    .hero-img { width: 380px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="glow" aria-hidden="true"></div>
+
+<div class="page">
+  <header>
+    <img src="nav-logo.png" alt="Logo">
+  </header>
+
+  <main>
+    <h1>Juste prends une photo !</h1>
+    <a class="cta" href="#">Commencer !</a>
+    <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
+  </main>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // ---- Settings you can tweak ----
+  const CELL = 44;            // size of each "pixel" block
+  const SPEED = 0.00012;      // animation speed (lower = calmer)
+  const MIDDLE = 0.75;        // size of the animated zone (0.3 = small, 1 = almost everything)
+  const FPS = 30;             // frame cap
+  const NOISE_SCALE = 0.22;   // how large the soft waves are
+  const VARIATION = 0.22;     // how much the noise shifts each cell
+
+  // Gradient stops from top to bottom (very light purple family)
+  const STOPS = [
+    [186, 160, 255],  // top edge: soft violet
+    [241, 234, 255],  // middle: very light purple
+    [186, 160, 255]   // bottom edge: soft violet
+  ];
+  // --------------------------------
+
+  // Smooth value noise (3D: x, y, time)
+  function hash(x, y, z) {
+    let h = x * 374761393 + y * 668265263 + z * 2147483647;
+    h = (h ^ (h >> 13)) * 1274126177;
+    h = h ^ (h >> 16);
+    return (h & 0xffff) / 0xffff;
+  }
+  const fade = t => t * t * (3 - 2 * t);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  function noise(x, y, z) {
+    const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+    const xf = fade(x - xi), yf = fade(y - yi), zf = fade(z - zi);
+    const c = (dx, dy, dz) => hash(xi + dx, yi + dy, zi + dz);
+    const x00 = lerp(c(0,0,0), c(1,0,0), xf);
+    const x10 = lerp(c(0,1,0), c(1,1,0), xf);
+    const x01 = lerp(c(0,0,1), c(1,0,1), xf);
+    const x11 = lerp(c(0,1,1), c(1,1,1), xf);
+    return lerp(lerp(x00, x10, yf), lerp(x01, x11, yf), zf);
+  }
+
+  function gradient(t) {
+    const seg = (STOPS.length - 1) * t;
+    const i = Math.min(Math.floor(seg), STOPS.length - 2);
+    const f = seg - i;
+    const a = STOPS[i], b = STOPS[i + 1];
+    return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)];
+  }
+
+  let cols = 0, rows = 0, w = 0, h = 0;
+
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    cols = Math.ceil(w / CELL);
+    rows = Math.ceil(h / CELL);
+  }
+
+  function draw(time) {
+    for (let r = 0; r < rows; r++) {
+      const base = gradient(r / Math.max(rows - 1, 1));
+      for (let c = 0; c < cols; c++) {
+        const nx = c * NOISE_SCALE * 3, ny = r * NOISE_SCALE * 3;
+        // 0 at the edges, 1 in the middle: only the middle moves
+        const dx = (c / Math.max(cols - 1, 1) - 0.5) * 2;
+        const dy = (r / Math.max(rows - 1, 1) - 0.5) * 2;
+        const dist = Math.sqrt(dx * dx * 0.5 + dy * dy);
+        const live = fade(Math.max(0, Math.min(1, 1 - dist / MIDDLE)));
+        const n = lerp(noise(nx, ny, 0), noise(nx, ny, time * SPEED * 60), live);
+        const shift = (n - 0.5) * 2 * VARIATION;   // -VARIATION .. +VARIATION
+        // positive shift lightens toward white, negative deepens the violet
+        const R = shift > 0 ? lerp(base[0], 255, shift) : base[0] * (1 + shift * 0.35);
+        const G = shift > 0 ? lerp(base[1], 255, shift) : base[1] * (1 + shift * 0.45);
+        const B = shift > 0 ? lerp(base[2], 255, shift) : base[2] * (1 + shift * 0.15);
+        ctx.fillStyle = 'rgb(' + (R | 0) + ',' + (G | 0) + ',' + (B | 0) + ')';
+        ctx.fillRect(c * CELL, r * CELL, CELL + 1, CELL + 1);
+      }
+    }
+  }
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = 0;
+  const interval = 1000 / FPS;
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (now - last < interval) return;
+    last = now;
+    draw(now);
+  }
+
+  resize();
+  window.addEventListener('resize', () => { resize(); draw(performance.now()); });
+
+  if (reduced) {
+    draw(0);
+  } else {
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
