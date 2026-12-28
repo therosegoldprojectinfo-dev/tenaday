@@ -13,7 +13,7 @@
     --sub: #4b5a78;
     --btn: #1e293b;
     --btn-text: #ffffff;
-    --header-h: 76px;
+    --header-h: 88px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -50,7 +50,7 @@
   }
 
   .header-inner img {
-    height: 44px;
+    height: 60px;
     width: auto;
     display: block;
   }
@@ -88,19 +88,6 @@
     height: 100%;
     z-index: 0;
     display: block;
-  }
-
-  .glow {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: radial-gradient(
-      ellipse 70% 50% at 50% 62%,
-      rgba(255, 255, 255, 0.95) 0%,
-      rgba(255, 255, 255, 0.55) 40%,
-      rgba(255, 255, 255, 0) 75%
-    );
   }
 
   .sparkle {
@@ -192,7 +179,7 @@
   }
 
   @media (min-width: 800px) {
-    .header-inner img { height: 52px; }
+    .header-inner img { height: 76px; }
     .hero-img { width: 290px; }
     .sparkle.s1 { left: 14%; }
     .sparkle.s2 { right: 14%; }
@@ -214,7 +201,6 @@
 
 <section class="hero" id="hero">
   <canvas id="bg" aria-hidden="true"></canvas>
-  <div class="glow" aria-hidden="true"></div>
 
   <svg class="sparkle s1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
   <svg class="sparkle s2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
@@ -267,6 +253,10 @@
   const FPS = 30;             // frame cap
   const NOISE_SCALE = 0.22;   // how large the soft waves are
   const VARIATION = 0.22;     // how much the noise shifts each cell
+  const GLOW_Y = 0.62;        // vertical center of the glow (0 = top, 1 = bottom)
+  const GLOW_W = 0.62;        // glow width (fraction of the page width)
+  const GLOW_H = 0.38;        // glow height (fraction of the hero height)
+  const GLOW_STRENGTH = 0.9;  // 0 = no glow, 1 = pure white in the center
 
   // Gradient stops from top to bottom: light purple, a bit deeper on the edges
   const STOPS = [
@@ -334,7 +324,15 @@
         const R = shift > 0 ? lerp(base[0], 255, shift) : base[0] * (1 + shift * 0.35);
         const G = shift > 0 ? lerp(base[1], 255, shift) : base[1] * (1 + shift * 0.25);
         const B = shift > 0 ? lerp(base[2], 255, shift) : base[2] * (1 + shift * 0.35);
-        ctx.fillStyle = 'rgb(' + (R | 0) + ',' + (G | 0) + ',' + (B | 0) + ')';
+
+        // Pixelated glow: each cell blends toward white based on its distance
+        // from the glow center, so the glow is made of the blocks themselves
+        const gx = ((c + 0.5) / cols - 0.5) / GLOW_W;
+        const gy = ((r + 0.5) / rows - GLOW_Y) / GLOW_H;
+        const gd = Math.sqrt(gx * gx + gy * gy);
+        const g = fade(Math.max(0, Math.min(1, 1 - gd))) * GLOW_STRENGTH;
+
+        ctx.fillStyle = 'rgb(' + (lerp(R, 255, g) | 0) + ',' + (lerp(G, 255, g) | 0) + ',' + (lerp(B, 255, g) | 0) + ')';
         ctx.fillRect(c * CELL, r * CELL, CELL + 1, CELL + 1);
       }
     }
