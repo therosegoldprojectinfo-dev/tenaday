@@ -78,7 +78,7 @@
   .hero {
     position: relative;
     overflow: hidden;
-    background: #a3e635;
+    background: #e2d6ff;
   }
 
   #bg {
@@ -136,6 +136,21 @@
     text-wrap: balance;
   }
 
+  /* Wave animation on the headline */
+  .word { display: inline-block; white-space: nowrap; }
+  .ch {
+    display: inline-block;
+    animation: wave 2.2s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.09s);
+  }
+  @keyframes wave {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-0.16em); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ch { animation: none; }
+  }
+
   .sub {
     margin-top: 18px;
     font-size: clamp(1rem, 3.6vw, 1.3rem);
@@ -191,8 +206,8 @@
   <div class="header-inner">
     <img src="nav-logo.png" alt="Logo">
     <a class="dl" href="#">
-      <svg viewBox="0 0 384 512" aria-hidden="true"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
-      Télécharger
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="4"/><path d="M1 21c0-4 3.6-7 8-7s8 3 8 7z"/><path d="M19 6h2v3h3v2h-3v3h-2v-3h-3V9h3z"/></svg>
+      S'inscrire
     </a>
   </div>
 </header>
@@ -206,7 +221,7 @@
   <svg class="sparkle s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
 
   <div class="hero-content">
-    <h1>Juste prends une photo !</h1>
+    <h1 id="title" aria-label="Juste prends une photo !">Juste prends une photo !</h1>
     <p class="sub">Des quiz IA qui rendent les révisions faciles</p>
     <a class="cta" href="#"><span class="emoji" aria-hidden="true">📸</span>Commencer !</a>
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
@@ -221,6 +236,26 @@
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
+  // Split the headline into letters for the wave animation
+  const title = document.getElementById('title');
+  const text = title.textContent;
+  title.textContent = '';
+  let idx = 0;
+  text.split(' ').forEach((word, wi, words) => {
+    const w = document.createElement('span');
+    w.className = 'word';
+    w.setAttribute('aria-hidden', 'true');
+    for (const ch of word) {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.style.setProperty('--i', idx++);
+      s.textContent = ch;
+      w.appendChild(s);
+    }
+    title.appendChild(w);
+    if (wi < words.length - 1) { title.appendChild(document.createTextNode(' ')); idx++; }
+  });
+
   const hero = document.getElementById('hero');
   const canvas = document.getElementById('bg');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -233,13 +268,13 @@
   const NOISE_SCALE = 0.22;   // how large the soft waves are
   const VARIATION = 0.22;     // how much the noise shifts each cell
 
-  // Gradient stops from top to bottom: teal edges, lime middle
+  // Gradient stops from top to bottom: light purple, a bit deeper on the edges
   const STOPS = [
-    [45, 212, 191],   // top: teal
-    [130, 232, 150],  // light green
-    [176, 236, 76],   // middle: lime
-    [130, 232, 150],  // light green
-    [45, 212, 191]    // bottom: teal
+    [240, 232, 255],  // top edge: almost white purple
+    [242, 235, 255],
+    [240, 232, 255],  // middle: lighter purple
+    [212, 194, 255],
+    [196, 174, 255]   // bottom edge: light purple
   ];
   // --------------------------------
 
