@@ -13,7 +13,7 @@
     --sub: #000000;
     --btn: #1e293b;
     --btn-text: #ffffff;
-    --header-h: 88px;
+    --header-h: 112px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -50,7 +50,7 @@
   }
 
   .header-inner img {
-    height: 60px;
+    height: 80px;
     width: auto;
     display: block;
   }
@@ -104,7 +104,7 @@
   .hero-content {
     position: relative;
     z-index: 3;
-    max-width: 640px;
+    max-width: 760px;
     margin: 0 auto;
     padding: calc(var(--header-h) + clamp(50px, 9vh, 90px)) 20px 56px;
     display: flex;
@@ -116,22 +116,20 @@
   h1 {
     font-family: "Chakra Petch", system-ui, sans-serif;
     font-weight: 700;
-    -webkit-text-stroke: 0.035em currentColor;   /* extra boldness on top of weight 700 */
-    font-size: clamp(3.4rem, 13vw, 6.2rem);
-    line-height: 1;
+    -webkit-text-stroke: 0.035em currentColor;
+    font-size: clamp(2.2rem, 8.5vw, 3.8rem);
+    line-height: 1.1;
     letter-spacing: 0;
     color: var(--ink);
     text-wrap: balance;
   }
 
-  /* Wave animation on the headline */
+  /* Wave animation on one word of the headline */
   .word { display: inline-block; white-space: nowrap; }
-  .ch {
-    display: inline-block;
-  }
+  .ch { display: inline-block; }
   .ch.wave {
     animation: wave 1.8s ease-in-out infinite;
-    animation-delay: calc(var(--i) * 0.14s);   /* each letter starts a bit after the previous one */
+    animation-delay: calc(var(--i) * 0.14s);
   }
   @keyframes wave {
     0%, 100% { transform: translateY(0); }
@@ -181,7 +179,7 @@
     filter: drop-shadow(0 24px 40px rgba(27, 36, 56, 0.25));
   }
 
-  /* Footer: starts pure white, fades into animated light purple pixels */
+  /* Footer: starts pure white, fades into light purple pixels */
   footer {
     position: relative;
     overflow: hidden;
@@ -226,7 +224,7 @@
   .footer-links a:focus-visible { outline: 3px solid #7c5cff; outline-offset: 4px; border-radius: 4px; }
 
   @media (min-width: 800px) {
-    .header-inner img { height: 76px; }
+    .header-inner img { height: 100px; }
     .hero-img { width: 290px; }
     .sparkle.s1 { left: 14%; }
     .sparkle.s2 { right: 14%; }
@@ -254,8 +252,8 @@
   <svg class="sparkle s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z"/></svg>
 
   <div class="hero-content">
-    <h1 id="title" aria-label="Snap et Révise">Snap et Révise</h1>
-    <p class="sub">Des quiz IA qui rendent les révisions faciles</p>
+    <h1 id="title">Une photo pour mieux réviser.</h1>
+    <p class="sub">Transformez n'importe quelle leçon en quiz en 8 secondes</p>
     <a class="cta" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zM12 8.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 10.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>Commencer !</a>
     <img class="hero-img" src="phototransparentbg.png" alt="Aperçu de l'application">
   </div>
@@ -280,27 +278,26 @@
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  // Split the headline into letters for the wave animation
+  // Split the headline into letters; only the word "photo" waves
   const title = document.getElementById('title');
-  const text = title.textContent;
+  const fullText = title.textContent;
+  title.setAttribute('aria-label', fullText);
   title.textContent = '';
-  let idx = 0;
-  text.split(' ').forEach((word, wi, words) => {
+  fullText.split(' ').forEach((word, wi, words) => {
     const w = document.createElement('span');
     w.className = 'word';
     w.setAttribute('aria-hidden', 'true');
-    const isWave = word.toLowerCase() === 'snap';   // only this word waves
+    const isWave = word.toLowerCase() === 'photo';
     let li = 0;
     for (const ch of word) {
       const s = document.createElement('span');
       s.className = isWave ? 'ch wave' : 'ch';
       s.style.setProperty('--i', li++);
-      idx++;
       s.textContent = ch;
       w.appendChild(s);
     }
     title.appendChild(w);
-    if (wi < words.length - 1) { title.appendChild(document.createTextNode(' ')); idx++; }
+    if (wi < words.length - 1) title.appendChild(document.createTextNode(' '));
   });
 
   // ---------- Pixel background engine ----------
@@ -328,7 +325,7 @@
 
   function createPixelBg(container, canvas, cfg) {
     const ctx = canvas.getContext('2d', { alpha: false });
-    let cols = 0, rows = 0, lastTime = 0, visible = true;
+    let cols = 0, rows = 0, lastTime = 0;
 
     function gradient(t) {
       const stops = cfg.stops;
@@ -395,24 +392,16 @@
       window.addEventListener('resize', () => { resize(); draw(lastTime); });
     }
 
-    // Skip drawing while the block is off screen
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(entries => { visible = entries[0].isIntersecting; }).observe(container);
-    }
-
-    return { draw, isVisible: () => visible };
+    return { draw };
   }
 
-  // ---- Settings you can tweak ----
-  const FPS = 30;   // frame cap
-
-  // Hero: light purple, only the middle moves, pixelated glow behind the phone
+  // Hero: light purple, static, pixelated glow behind the phone
   const hero = createPixelBg(
     document.getElementById('hero'),
     document.getElementById('bg'),
     {
       cell: 44,               // size of each "pixel" block
-      speed: 0.00012,         // animation speed (lower = calmer)
+      speed: 0,               // static background
       noiseScale: 0.22,       // how large the soft waves are
       variation: 0.22,        // how much the noise shifts each block
       stops: [                // top to bottom: same deeper purple at both ends
@@ -425,12 +414,7 @@
       // Real circle: y = vertical center, r = radius (fraction of the smaller side)
       glow: { y: 0.62, r: 0.7, strength: 0.9 },
       amount: () => 1,
-      live: (cx, cy) => {     // 0 at the edges, 1 in the middle
-        const MIDDLE = 0.75;  // size of the animated zone
-        const dx = (cx - 0.5) * 2, dy = (cy - 0.5) * 2;
-        const dist = Math.sqrt(dx * dx * 0.5 + dy * dy);
-        return fade(clamp01(1 - dist / MIDDLE));
-      }
+      live: () => 0           // not animated
     }
   );
 
@@ -453,26 +437,9 @@
       amount: cy => fade(clamp01(cy * 1.5))   // top stays pure white
     }
   );
-  // --------------------------------
 
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let last = 0;
-  const interval = 1000 / FPS;
-
-  function loop(now) {
-    requestAnimationFrame(loop);
-    if (now - last < interval) return;
-    last = now;
-    if (hero.isVisible()) hero.draw(now);
-  }
-
+  hero.draw(0);     // static, drawn once (and again on resize)
   footer.draw(0);   // static, drawn once (and again on resize)
-
-  if (reduced) {
-    hero.draw(0);
-  } else {
-    requestAnimationFrame(loop);
-  }
 })();
 </script>
 </body>
