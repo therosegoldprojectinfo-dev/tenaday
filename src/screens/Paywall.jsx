@@ -13,7 +13,7 @@ const S = {
     padding: '32px 24px', background: '#fff', textAlign: 'center',
     boxSizing: 'border-box',
   },
-  gif: { width: 200, maxWidth: '60%', height: 'auto', marginBottom: 20 },
+  gif: { width: 220, maxWidth: "70%", height: "auto", marginBottom: 20 },
   h2: {
     fontFamily: FONT, fontWeight: 800,
     fontSize: 26, color: '#1a1a2e', margin: '0 0 28px',
@@ -63,7 +63,7 @@ export default function Paywall() {
 
   return (
     <div style={S.wrap}>
-      <img src="/Windblow.gif" alt="" style={S.gif} />
+      <img src="/Windblow.svg" alt="" style={S.gif} />
 
       <h2 style={S.h2}>Ton abonnement est terminé</h2>
 
